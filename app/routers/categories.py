@@ -31,7 +31,8 @@ async def create_category(
     payload: CategoryCreate,
     service: CategoryService = Depends(get_category_service),
 ) -> Envelope:
-    return Envelope(data=service.create(payload))
+    cat = service.create(payload)
+    return Envelope(data=CategoryResponse.model_validate(cat).model_dump())
 
 
 @router.get(
@@ -53,9 +54,7 @@ async def list_categories(
         "total": total,
         "total_pages": total_pages,
     }
-    # Convert ORM objects to Pydantic models
-    from app.schemas.category import CategoryResponse
-    response_items = [CategoryResponse(id=c.id, name=c.name) for c in items]
+    response_items = [CategoryResponse.model_validate(c) for c in items]
     return ListEnvelope(data=response_items, pagination=pagination)
 
 
@@ -69,7 +68,8 @@ async def get_category(
     category_id: int,
     service: CategoryService = Depends(get_category_service),
 ) -> Envelope:
-    return Envelope(data=service.get(category_id))
+    cat = service.get(category_id)
+    return Envelope(data=CategoryResponse.model_validate(cat).model_dump())
 
 
 @router.patch(
@@ -83,7 +83,8 @@ async def update_category(
     payload: CategoryUpdate,
     service: CategoryService = Depends(get_category_service),
 ) -> Envelope:
-    return Envelope(data=service.update(category_id, payload))
+    cat = service.update(category_id, payload)
+    return Envelope(data=CategoryResponse.model_validate(cat).model_dump())
 
 
 @router.delete(

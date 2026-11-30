@@ -1,10 +1,21 @@
-from fastapi import Request
-from fastapi.exceptions import HTTPException as StarletteHTTPException
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from fastapi import FastAPI
 from pydantic import ValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.core.exceptions import AppError, NotFoundError, ConflictError, BadRequestError, ValidationAppError
+from app.core.exceptions import AppError
+
+
+def _format_validation_errors(exc: ValidationError | RequestValidationError) -> JSONResponse:
+    errors = exc.errors()[:10]
+    messages = [
+        f"{'.'.join(str(loc) for loc in item['loc'])}: {item['msg']}" for item in errors
+    ]
+    return JSONResponse(
+        status_code=422,
+        content={"success": False, "error": {"code": "VALIDATION_ERROR", "message": "; ".join(messages)}},
+    )
 
 
 def install_exception_handlers(app: FastAPI) -> None:
@@ -17,16 +28,15 @@ def install_exception_handlers(app: FastAPI) -> None:
             content={"success": False, "error": {"code": exc.code, "message": exc.message}},
         )
 
+    @app.exception_handler(RequestValidationError)
+    async def request_validation_error_handler(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        return _format_validation_errors(exc)
+
     @app.exception_handler(ValidationError)
     async def validation_error_handler(request: Request, exc: ValidationError) -> JSONResponse:
-        errors = exc.errors()[:10]
-        messages = [
-            f"{'.'.join(str(l) for l in item['loc'])}: {item['msg']}" for item in errors
-        ]
-        return JSONResponse(
-            status_code=422,
-            content={"success": False, "error": {"code": "VALIDATION_ERROR", "message": "; ".join(messages)}},
-        )
+        return _format_validation_errors(exc)
 
     @app.exception_handler(StarletteHTTPException)
     async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
