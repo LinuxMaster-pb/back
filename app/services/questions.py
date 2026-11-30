@@ -86,14 +86,28 @@ class QuestionService:
         # Apply changes
         for key, value in payload_dict.items():
             setattr(question, key, value)
-        
+
+        if "category_id" in payload_dict:
+            category = self.cat_repo.get(self.db, question.category_id)
+            if not category:
+                raise NotFoundError("CATEGORY_NOT_FOUND")
+
         # Single revalidation: construct QuestionCreate from merged data
         from app.schemas.question import QuestionCreate
         try:
-            merged = QuestionCreate(**{**question.__dict__, **payload_dict})
+            merged = QuestionCreate(
+                content=question.content,
+                choices=question.choices,
+                answer=question.answer,
+                explanation=question.explanation,
+                category_id=question.category_id,
+            )
         except Exception as e:
             from app.core.exceptions import ValidationAppError as VE
             raise VE(422, "VALIDATION_ERROR", str(e))
+
+        if merged.answer < 1 or merged.answer > len(merged.choices):
+            raise BadRequestError("ANSWER_OUT_OF_RANGE")
         
         try:
             self.db.commit()

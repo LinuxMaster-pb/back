@@ -29,3 +29,19 @@ class BadRequestError(AppError):
 class ValidationAppError(AppError):
     def __init__(self, status_code: int, code: str, message: str) -> None:
         super().__init__(status_code=status_code, code=code, message=message)
+
+
+class UnauthorizedError(AppError):
+    def __init__(self, code: str = "UNAUTHORIZED", message: str | None = None) -> None:
+        super().__init__(status_code=401, code=code, message=message or code)
+
+
+class ForbiddenError(AppError):
+    def __init__(self, code: str = "FORBIDDEN", message: str | None = None) -> None:
+        super().__init__(status_code=403, code=code, message=message or code)
+
+
+# Auth error constants
+UNAUTHORIZED = "UNAUTHORIZED"
+TOKEN_EXPIRED = "TOKEN_EXPIRED"
+TOKEN_REVOKED = "TOKEN_REVOKED"
