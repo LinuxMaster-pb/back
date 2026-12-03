@@ -1,0 +1,424 @@
+{
+  "info": {
+    "name": "LinuxMaster 문제은행 API — 프론트엔드 연동",
+    "description": "프론트엔드(CSR)가 바로 import해서 테스트할 수 있는 Postman 컬렉션입니다. 환경 변수에 base_url과 access_token, refresh_token을 설정하세요.\n\nBase URL: https://linuxmaster.run.place/api/v1",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://linuxmaster.run.place/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "access_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "refresh_token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "인증",
+      "item": [
+        {
+          "name": "로그인",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"사용자명\",\n  \"password\": \"비밀번호\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "login"]
+            },
+            "description": "로그인 후 access_token과 refresh_token을 환경 변수에 저장하세요."
+          }
+        },
+        {
+          "name": "토큰 재발급",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refresh_token}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/refresh",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "refresh"]
+            }
+          }
+        },
+        {
+          "name": "내 정보 조회",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/me",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "me"]
+            }
+          }
+        },
+        {
+          "name": "로그아웃",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/logout",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "logout"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "카테고리",
+      "item": [
+        {
+          "name": "카테고리 목록",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/categories",
+              "host": ["{{base_url}}"],
+              "path": ["categories"]
+            }
+          }
+        },
+        {
+          "name": "카테고리 상세",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/categories/1",
+              "host": ["{{base_url}}"],
+              "path": ["categories", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "문제",
+      "item": [
+        {
+          "name": "문제 목록",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/questions?page=1&pageSize=20",
+              "host": ["{{base_url}}"],
+              "path": ["questions"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "문제 상세",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/questions/1",
+              "host": ["{{base_url}}"],
+              "path": ["questions", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "시험",
+      "item": [
+        {
+          "name": "시험 생성",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"PRACTICE\",\n  \"questionCount\": 10,\n  \"categoryId\": null,\n  \"difficulty\": null\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/exams",
+              "host": ["{{base_url}}"],
+              "path": ["exams"]
+            }
+          }
+        },
+        {
+          "name": "시험 목록",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/exams",
+              "host": ["{{base_url}}"],
+              "path": ["exams"]
+            }
+          }
+        },
+        {
+          "name": "시험 상세",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/exams/1",
+              "host": ["{{base_url}}"],
+              "path": ["exams", "1"]
+            }
+          }
+        },
+        {
+          "name": "답안 저장",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"questionId\": 1,\n  \"selectedChoice\": \"A\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/exams/1/answers",
+              "host": ["{{base_url}}"],
+              "path": ["exams", "1", "answers"]
+            }
+          }
+        },
+        {
+          "name": "시험 제출 및 채점",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/exams/1/submit",
+              "host": ["{{base_url}}"],
+              "path": ["exams", "1", "submit"]
+            }
+          }
+        },
+        {
+          "name": "시험 결과 조회",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/exams/1/result",
+              "host": ["{{base_url}}"],
+              "path": ["exams", "1", "result"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "북마크",
+      "item": [
+        {
+          "name": "북마크 추가",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"questionId\": 1\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/bookmarks",
+              "host": ["{{base_url}}"],
+              "path": ["bookmarks"]
+            }
+          }
+        },
+        {
+          "name": "북마크 목록",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/bookmarks",
+              "host": ["{{base_url}}"],
+              "path": ["bookmarks"]
+            }
+          }
+        },
+        {
+          "name": "북마크 삭제",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/bookmarks/1",
+              "host": ["{{base_url}}"],
+              "path": ["bookmarks", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "오답",
+      "item": [
+        {
+          "name": "오답 목록",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/wrong-answers",
+              "host": ["{{base_url}}"],
+              "path": ["wrong-answers"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "공지사항",
+      "item": [
+        {
+          "name": "공지사항 목록",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/notices",
+              "host": ["{{base_url}}"],
+              "path": ["notices"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "헬스체크",
+      "item": [
+        {
+          "name": "서버 생존 확인",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "https://linuxmaster.run.place/health/live",
+              "host": ["linuxmaster.run.place"],
+              "path": ["health", "live"]
+            }
+          }
+        },
+        {
+          "name": "서버 준비 상태",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "https://linuxmaster.run.place/health/ready",
+              "host": ["linuxmaster.run.place"],
+              "path": ["health", "ready"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
