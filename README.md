@@ -29,9 +29,12 @@ alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
-API base URL: `/api/v1`
+API base URL: `https://linuxmaster.run.place/api/v1`
 Health: `GET /health/live`, `GET /health/ready`
-OpenAPI docs: `GET /docs`
+
+프론트엔드 연동 문서: `API_DOCS.html` (정적 연동 가이드, 예시 코드, 인증 흐름, 에러 처리)
+대화형 테스트: `swagger.html` (Swagger UI, 참고용)
+OpenAPI 스펙: `openapi.json`
 
 ## Testing
 ```bash

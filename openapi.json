@@ -1,0 +1,3127 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "LinuxMaster 문제은행 API",
+    "version": "0.1.0",
+    "description": "# LinuxMaster 문제은행 백엔드 API\n\n프론트엔드 CSR 연결을 위한 REST API 명세서입니다.\n\n## 공통 규약\n\n- **응답 형식**: 모든 응답은 표준 봉투(envelope) 형식을 따릅니다.\n  - 성공: `{ \"success\": true, \"data\": { ... } }`\n  - 실패: `{ \"success\": false, \"error\": { \"code\": \"...\", \"message\": \"...\", \"details\": null } }`\n- **JSON 키**: camelCase (예: `accessToken`, `categoryId`, `pageSize`)\n- **날짜·시간**: ISO-8601 UTC (예: `2026-12-02T14:30:00Z`)\n- **인증**: `Authorization: Bearer <access_token>` 헤더 (JWT)\n- **액세스 토큰 만료**: 15분 / **리프레시 토큰 만료**: 7일\n- **베이스 URL**: `https://linuxmaster.run.place/api/v1`\n\n## 역할(Role)\n\n- `USER`: 일반 사용자\n- `ADMIN`: 관리자 (문제·공지·사용자 관리 등)\n- `SUPER_ADMIN`: 최고 관리자\n\n권한은 서버에서 강제 적용되며, 클라이언트에서 전달된 역할은 신뢰하지 않습니다.\n",
+    "contact": {
+      "name": "LinuxMaster 백엔드 팀"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://linuxmaster.run.place/api/v1",
+      "description": "프로덕션 서버"
+    },
+    {
+      "url": "http://localhost:8000/api/v1",
+      "description": "로컬 개발 서버"
+    }
+  ],
+  "paths": {
+    "/auth/register": {
+      "post": {
+        "tags": ["auth"],
+        "summary": "회원가입",
+        "description": "사용자명·이메일·비밀번호로 계정을 생성합니다. 이메일 인증 토큰은 저장만 되고 발송은 스텁(Stub) 처리됩니다.",
+        "operationId": "register",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "회원가입 성공",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/CreatedEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "중복 사용자명 또는 이메일",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "요청 검증 실패",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["auth"],
+        "summary": "로그인",
+        "description": "사용자명 또는 이메일로 인증합니다. 액세스 토큰과 리프레시 토큰을 반환합니다.",
+        "operationId": "login",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "로그인 성공",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "잘못된 인증 정보",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "tags": ["auth"],
+        "summary": "액세스 토큰 재발급",
+        "description": "유효한 리프레시 토큰으로 새로운 액세스 토큰을 발급합니다. 토큰 로테이션이 적용되어 기존 리프레시 토큰은 무효화됩니다.",
+        "operationId": "refresh",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "토큰 재발급 성공",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "리프레시 토큰 만료 또는 해지됨",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": ["auth"],
+        "summary": "로그아웃",
+        "description": "현재 액세스 토큰에 해당하는 세션을 해지합니다. `Authorization: Bearer <token>` 헤더가 필요합니다.",
+        "operationId": "logout",
+        "security": [{"bearerAuth": []}],
+        "responses": {
+          "204": {
+            "description": "로그아웃 성공 (응답 본문 없음)"
+          },
+          "401": {
+            "description": "인증 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/logout-all": {
+      "post": {
+        "tags": ["auth"],
+        "summary": "모든 세션 로그아웃",
+        "description": "사용자의 모든 세션을 해지합니다.",
+        "operationId": "logoutAll",
+        "security": [{"bearerAuth": []}],
+        "responses": {
+          "204": {
+            "description": "모든 세션 해지 성공 (응답 본문 없음)"
+          },
+          "401": {
+            "description": "인증 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": ["auth"],
+        "summary": "내 정보 조회",
+        "description": "인증된 사용자 자신의 프로필을 조회합니다.",
+        "operationId": "getMeAuth",
+        "security": [{"bearerAuth": []}],
+        "responses": {
+          "200": {
+            "description": "사용자 정보",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "인증 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/verify-email": {
+      "post": {
+        "tags": ["auth"],
+        "summary": "이메일 인증",
+        "description": "이메일 인증 토큰을 검증합니다. 인증 완료 시 `verified: true`를 반환합니다.",
+        "operationId": "verifyEmail",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyEmailRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "인증 결과",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "잘못되거나 만료된 토큰",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/resend-verification": {
+      "post": {
+        "tags": ["auth"],
+        "summary": "이메일 인증 재발송",
+        "description": "이메일 인증 메일을 재발송 요청합니다. (실제 전송은 스텁 처리, 토큰만 생성·저장)",
+        "operationId": "resendVerification",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResendVerificationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "재발송 요청 수락 (응답 본문 없음)"
+          }
+        }
+      }
+    },
+    "/auth/forgot-password": {
+      "post": {
+        "tags": ["auth"],
+        "summary": "비밀번호 재설정 요청",
+        "description": "비밀번호 재설정 토큰을 생성합니다. (실제 이메일 전송은 스텁 처리)",
+        "operationId": "forgotPassword",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "재설정 토큰 생성 수락 (응답 본문 없음)"
+          }
+        }
+      }
+    },
+    "/auth/reset-password": {
+      "post": {
+        "tags": ["auth"],
+        "summary": "비밀번호 재설정",
+        "description": "재설정 토큰으로 비밀번호를 변경합니다.",
+        "operationId": "resetPassword",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "비밀번호 재설정 완료",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "잘못되거나 만료된 토큰",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/change-password": {
+      "post": {
+        "tags": ["auth"],
+        "summary": "비밀번호 변경",
+        "description": "현재 비밀번호를 확인 후 새 비밀번호로 변경합니다.",
+        "operationId": "changePassword",
+        "security": [{"bearerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "비밀번호 변경 완료",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "현재 비밀번호 불일치 또는 인증 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/sessions": {
+      "get": {
+        "tags": ["auth"],
+        "summary": "세션 목록 조회",
+        "description": "사용자의 활성 세션 목록을 페이지네이션으로 조회합니다.",
+        "operationId": "listSessions",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          { "$ref": "#/components/parameters/Page" },
+          { "$ref": "#/components/parameters/PageSize" }
+        ],
+        "responses": {
+          "200": {
+            "description": "세션 목록",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "인증 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/sessions/{sessionId}": {
+      "delete": {
+        "tags": ["auth"],
+        "summary": "세션 해지",
+        "description": "특정 세션을 해지합니다. 본인의 세션만 가능합니다.",
+        "operationId": "deleteSession",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": { "type": "integer" },
+            "description": "세션 ID"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "세션 해지 성공 (응답 본문 없음)"
+          },
+          "401": {
+            "description": "인증 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "세션을 찾을 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/me": {
+      "get": {
+        "tags": ["users"],
+        "summary": "내 프로필 조회",
+        "description": "인증된 사용자의 프로필을 조회합니다.",
+        "operationId": "getMe",
+        "security": [{"bearerAuth": []}],
+        "responses": {
+          "200": {
+            "description": "사용자 정보",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "인증 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": ["users"],
+        "summary": "내 프로필 수정",
+        "description": "사용자명을 수정합니다. (부분 업데이트)",
+        "operationId": "updateMe",
+        "security": [{"bearerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "수정된 사용자 정보",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "인증 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "요청 검증 실패",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["users"],
+        "summary": "회원 탈퇴",
+        "description": "현재 비밀번호를 확인 후 계정을 탈퇴합니다.",
+        "operationId": "deleteMe",
+        "security": [{"bearerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "탈퇴 성공 (응답 본문 없음)"
+          },
+          "401": {
+            "description": "인증 필요 또는 비밀번호 불일치",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/categories": {
+      "get": {
+        "tags": ["categories"],
+        "summary": "카테고리 목록 조회",
+        "description": "카테고리 목록을 검색·정렬·페이지네이션과 함께 조회합니다. 공개 엔드포인트입니다.",
+        "operationId": "listCategories",
+        "parameters": [
+          { "$ref": "#/components/parameters/Page" },
+          { "$ref": "#/components/parameters/PageSize" },
+          {
+            "in": "query",
+            "name": "search",
+            "schema": { "type": "string" },
+            "description": "카테고리 이름 검색어"
+          },
+          {
+            "in": "query",
+            "name": "sortBy",
+            "schema": { "type": "string", "default": "name" },
+            "description": "정렬 기준 필드"
+          },
+          {
+            "in": "query",
+            "name": "sortOrder",
+            "schema": { "type": "string", "default": "asc", "enum": ["asc", "desc"] },
+            "description": "정렬 순서"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "카테고리 목록",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["categories"],
+        "summary": "카테고리 생성",
+        "description": "새 카테고리를 생성합니다. 관리자 전용입니다.",
+        "operationId": "createCategory",
+        "security": [{"bearerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "생성된 카테고리",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/CreatedEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "인증 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "관리자 권한 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "중복 카테고리 이름",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/categories/{categoryId}": {
+      "get": {
+        "tags": ["categories"],
+        "summary": "카테고리 상세 조회",
+        "description": "특정 카테고리의 상세 정보를 조회합니다. 공개 엔드포인트입니다.",
+        "operationId": "getCategory",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "categoryId",
+            "required": true,
+            "schema": { "type": "integer" },
+            "description": "카테고리 ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "카테고리 상세",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "카테고리를 찾을 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": ["categories"],
+        "summary": "카테고리 수정",
+        "description": "카테고리 이름을 수정합니다. 관리자 전용입니다.",
+        "operationId": "updateCategory",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "categoryId",
+            "required": true,
+            "schema": { "type": "integer" },
+            "description": "카테고리 ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "수정된 카테고리",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "관리자 권한 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "카테고리를 찾을 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "중복 카테고리 이름",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["categories"],
+        "summary": "카테고리 삭제",
+        "description": "카테고리를 삭제합니다. 문제가 참조 중이면 삭제할 수 없습니다. 관리자 전용입니다.",
+        "operationId": "deleteCategory",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "categoryId",
+            "required": true,
+            "schema": { "type": "integer" },
+            "description": "카테고리 ID"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "삭제 성공 (응답 본문 없음)"
+          },
+          "403": {
+            "description": "관리자 권한 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "카테고리를 찾을 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "카테고리 사용 중 (삭제 불가)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/questions": {
+      "get": {
+        "tags": ["questions"],
+        "summary": "문제 목록 조회",
+        "description": "문제 목록을 조회합니다. 비로그인 사용자는 PUBLISHED 상태 문제만 조회 가능합니다. 관리자는 전체 가시성 모드(admin=true)로 모든 상태의 문제를 조회할 수 있습니다.",
+        "operationId": "listQuestions",
+        "parameters": [
+          { "$ref": "#/components/parameters/Page" },
+          { "$ref": "#/components/parameters/PageSize" },
+          {
+            "in": "query",
+            "name": "categoryId",
+            "schema": { "type": "integer" },
+            "description": "카테고리 ID 필터"
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "schema": { "type": "string" },
+            "description": "문제 내용 검색어"
+          },
+          {
+            "in": "query",
+            "name": "difficulty",
+            "schema": { "type": "string" },
+            "description": "난이도 필터 (예: NORMAL, HARD)"
+          },
+          {
+            "in": "query",
+            "name": "sortBy",
+            "schema": { "type": "string", "default": "id" },
+            "description": "정렬 기준 필드"
+          },
+          {
+            "in": "query",
+            "name": "sortOrder",
+            "schema": { "type": "string", "default": "asc", "enum": ["asc", "desc"] },
+            "description": "정렬 순서"
+          },
+          {
+            "in": "query",
+            "name": "admin",
+            "schema": { "type": "boolean", "default": false },
+            "description": "관리자 모드 (전체 가시성)"
+          }
+        ],
+        "security": [{"bearerAuth": []}],
+        "responses": {
+          "200": {
+            "description": "문제 목록",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "인증 필요 (admin=true일 때)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["questions"],
+        "summary": "문제 생성",
+        "description": "새 문제를 생성합니다. 선택지는 2~10개, 정답은 선택지 키 중 하나여야 합니다. 관리자 전용입니다.",
+        "operationId": "createQuestion",
+        "security": [{"bearerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "생성된 문제",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/CreatedEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "관리자 권한 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "잘못된 문제 데이터",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/questions/{questionId}": {
+      "get": {
+        "tags": ["questions"],
+        "summary": "문제 단건 조회",
+        "description": "특정 문제의 상세 정보를 조회합니다. 관리자는 답안과 해설을 포함해 조회할 수 있습니다.",
+        "operationId": "getQuestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "questionId",
+            "required": true,
+            "schema": { "type": "integer" },
+            "description": "문제 ID"
+          }
+        ],
+        "security": [{"bearerAuth": []}],
+        "responses": {
+          "200": {
+            "description": "문제 상세",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "문제를 찾을 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": ["questions"],
+        "summary": "문제 수정",
+        "description": "문제를 부분 수정합니다. 관리자 전용입니다.",
+        "operationId": "updateQuestion",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "questionId",
+            "required": true,
+            "schema": { "type": "integer" },
+            "description": "문제 ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "수정된 문제",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "관리자 권한 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "문제를 찾을 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "잘못된 문제 데이터",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["questions"],
+        "summary": "문제 삭제",
+        "description": "특정 문제를 삭제합니다. 관리자 전용입니다.",
+        "operationId": "deleteQuestion",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "questionId",
+            "required": true,
+            "schema": { "type": "integer" },
+            "description": "문제 ID"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "삭제 성공 (응답 본문 없음)"
+          },
+          "403": {
+            "description": "관리자 권한 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "문제를 찾을 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/questions/{questionId}/status": {
+      "patch": {
+        "tags": ["admin-questions"],
+        "summary": "문제 상태 변경",
+        "description": "문제의 게시/초안/보관 상태를 변경합니다. 관리자 전용입니다.",
+        "operationId": "updateQuestionStatusAdmin",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "questionId",
+            "required": true,
+            "schema": { "type": "integer" },
+            "description": "문제 ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionStatusRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "상태 변경된 문제",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "관리자 권한 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "문제를 찾을 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "잘못된 상태 값",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/questions/bulk-import": {
+      "post": {
+        "tags": ["admin-questions"],
+        "summary": "문제 대량 가져오기",
+        "description": "여러 문제를 한 번에 가져옵니다. `mode`가 `ATOMIC`이면 하나라도 실패하면 전체 롤백, `PARTIAL`이면 유효한 것만 생성합니다. 관리자 전용입니다.",
+        "operationId": "bulkImportQuestions",
+        "security": [{"bearerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["questions", "mode"],
+                "properties": {
+                  "questions": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/QuestionCreateRequest"
+                    }
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": ["ATOMIC", "PARTIAL"],
+                    "description": "가져오기 모드"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "가져오기 결과",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "관리자 권한 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "잘못된 요청 또는 가져오기 실패",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/exams": {
+      "post": {
+        "tags": ["exams"],
+        "summary": "시험 생성",
+        "description": "새 시험(모의고사/연습시험)을 생성합니다. PRACTICE 모드는 정답·해설을 노출하고, MOCK 모드는 시험 중 답안을 비공개합니다.",
+        "operationId": "createExam",
+        "security": [{"bearerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExamCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "생성된 시험",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/CreatedEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "문제 수 부족",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "인증 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "잘못된 시험 설정",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": ["exams"],
+        "summary": "시험 목록 조회",
+        "description": "사용자의 시험 목록을 페이지네이션으로 조회합니다. 모드와 상태로 필터링할 수 있습니다.",
+        "operationId": "listExams",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          { "$ref": "#/components/parameters/Page" },
+          { "$ref": "#/components/parameters/PageSize" },
+          {
+            "in": "query",
+            "name": "mode",
+            "schema": { "type": "string", "enum": ["PRACTICE", "MOCK"] },
+            "description": "시험 모드 필터"
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": { "type": "string" },
+            "description": "시험 상태 필터"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "시험 목록",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "인증 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/exams/{examId}": {
+      "get": {
+        "tags": ["exams"],
+        "summary": "시험 상세 조회",
+        "description": "특정 시험의 상세 정보를 조회합니다. MOCK 모드에서는 답안과 해설이 비공개됩니다.",
+        "operationId": "getExam",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "examId",
+            "required": true,
+            "schema": { "type": "integer" },
+            "description": "시험 ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "시험 상세",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "인증 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "시험을 찾을 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["exams"],
+        "summary": "시험 삭제",
+        "description": "특정 시험을 삭제합니다.",
+        "operationId": "deleteExam",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "examId",
+            "required": true,
+            "schema": { "type": "integer" },
+            "description": "시험 ID"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "삭제 성공 (응답 본문 없음)"
+          },
+          "401": {
+            "description": "인증 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "시험을 찾을 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/exams/{examId}/answers": {
+      "post": {
+        "tags": ["exams"],
+        "summary": "답안 저장",
+        "description": "시험 문제의 답안을 임시 저장합니다.",
+        "operationId": "saveAnswer",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "examId",
+            "required": true,
+            "schema": { "type": "integer" },
+            "description": "시험 ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExamSaveAnswerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "답안 저장 결과",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "인증 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "시험 또는 문제를 찾을 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "이미 제출된 시험 또는 만료된 시험",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "잘못된 선택지",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/exams/{examId}/submit": {
+      "post": {
+        "tags": ["exams"],
+        "summary": "시험 제출 및 채점",
+        "description": "시험을 제출하고 채점 결과를 반환합니다.",
+        "operationId": "submitExam",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "examId",
+            "required": true,
+            "schema": { "type": "integer" },
+            "description": "시험 ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "채점 결과",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "인증 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "시험을 찾을 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "이미 제출된 시험 또는 만료된 시험",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/exams/{examId}/result": {
+      "get": {
+        "tags": ["exams"],
+        "summary": "시험 결과 조회",
+        "description": "제출된 시험의 채점 결과를 조회합니다.",
+        "operationId": "getExamResult",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "examId",
+            "required": true,
+            "schema": { "type": "integer" },
+            "description": "시험 ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "시험 결과",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "인증 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "시험 또는 결과를 찾을 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookmarks": {
+      "post": {
+        "tags": ["bookmarks"],
+        "summary": "북마크 추가",
+        "description": "문제를 북마크에 추가합니다.",
+        "operationId": "addBookmark",
+        "security": [{"bearerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookmarkCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "북마크 추가됨",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/CreatedEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "인증 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "이미 북마크된 문제",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": ["bookmarks"],
+        "summary": "북마크 목록 조회",
+        "description": "사용자의 북마크 목록을 페이지네이션으로 조회합니다.",
+        "operationId": "listBookmarks",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          { "$ref": "#/components/parameters/Page" },
+          { "$ref": "#/components/parameters/PageSize" }
+        ],
+        "responses": {
+          "200": {
+            "description": "북마크 목록",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "인증 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookmarks/{questionId}": {
+      "delete": {
+        "tags": ["bookmarks"],
+        "summary": "북마크 삭제",
+        "description": "특정 문제의 북마크를 삭제합니다.",
+        "operationId": "removeBookmark",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "questionId",
+            "required": true,
+            "schema": { "type": "integer" },
+            "description": "문제 ID"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "북마크 삭제 성공 (응답 본문 없음)"
+          },
+          "401": {
+            "description": "인증 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "북마크를 찾을 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/wrong-answers": {
+      "get": {
+        "tags": ["wrong-answers"],
+        "summary": "오답 목록 조회",
+        "description": "사용자의 오답 목록을 조회합니다. 처리 완료 여부로 필터링할 수 있습니다.",
+        "operationId": "listWrongAnswers",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          { "$ref": "#/components/parameters/Page" },
+          { "$ref": "#/components/parameters/PageSize" },
+          {
+            "in": "query",
+            "name": "resolved",
+            "schema": { "type": "boolean" },
+            "description": "처리 완료 여부 필터"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "오답 목록",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "인증 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/wrong-answers/{wrongAnswerId}/resolve": {
+      "patch": {
+        "tags": ["wrong-answers"],
+        "summary": "오답 처리 완료",
+        "description": "특정 오답을 처리 완료로 표시합니다.",
+        "operationId": "resolveWrongAnswer",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wrongAnswerId",
+            "required": true,
+            "schema": { "type": "integer" },
+            "description": "오답 ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "처리 완료된 오답",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "인증 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "오답을 찾을 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/study-history": {
+      "get": {
+        "tags": ["study-history"],
+        "summary": "학습 이력 목록 조회",
+        "description": "사용자의 시험 응시 이력 목록을 조회합니다. 모드로 필터링할 수 있습니다.",
+        "operationId": "listStudyHistory",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          { "$ref": "#/components/parameters/Page" },
+          { "$ref": "#/components/parameters/PageSize" },
+          {
+            "in": "query",
+            "name": "mode",
+            "schema": { "type": "string", "enum": ["PRACTICE", "MOCK"] },
+            "description": "시험 모드 필터"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "학습 이력 목록",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "인증 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/study-history/{historyId}": {
+      "get": {
+        "tags": ["study-history"],
+        "summary": "학습 이력 단건 조회",
+        "description": "특정 학습 이력의 상세 정보를 조회합니다.",
+        "operationId": "getStudyHistoryItem",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "historyId",
+            "required": true,
+            "schema": { "type": "integer" },
+            "description": "학습 이력 ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "학습 이력 상세",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "인증 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "학습 이력을 찾을 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notices": {
+      "get": {
+        "tags": ["notices"],
+        "summary": "공지사항 목록 조회",
+        "description": "공지사항 목록을 조회합니다. 비로그인 사용자는 게시된 공지만 조회할 수 있습니다.",
+        "operationId": "listNotices",
+        "parameters": [
+          { "$ref": "#/components/parameters/Page" },
+          { "$ref": "#/components/parameters/PageSize" },
+          {
+            "in": "query",
+            "name": "publishedOnly",
+            "schema": { "type": "boolean", "default": true },
+            "description": "게시된 공지만 조회 여부"
+          }
+        ],
+        "security": [{"bearerAuth": []}],
+        "responses": {
+          "200": {
+            "description": "공지사항 목록",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["notices"],
+        "summary": "공지사항 생성",
+        "description": "새 공지사항을 생성합니다. 관리자 전용입니다.",
+        "operationId": "createNotice",
+        "security": [{"bearerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoticeCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "생성된 공지사항",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/CreatedEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "관리자 권한 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notices/{noticeId}": {
+      "get": {
+        "tags": ["notices"],
+        "summary": "공지사항 상세 조회",
+        "description": "특정 공지사항의 상세 정보를 조회합니다.",
+        "operationId": "getNotice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "noticeId",
+            "required": true,
+            "schema": { "type": "integer" },
+            "description": "공지사항 ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "공지사항 상세",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "공지사항을 찾을 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": ["notices"],
+        "summary": "공지사항 수정",
+        "description": "공지사항을 수정합니다. 관리자 전용입니다.",
+        "operationId": "updateNotice",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "noticeId",
+            "required": true,
+            "schema": { "type": "integer" },
+            "description": "공지사항 ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoticeUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "수정된 공지사항",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "관리자 권한 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "공지사항을 찾을 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["notices"],
+        "summary": "공지사항 삭제",
+        "description": "공지사항을 삭제합니다. 관리자 전용입니다.",
+        "operationId": "deleteNotice",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "noticeId",
+            "required": true,
+            "schema": { "type": "integer" },
+            "description": "공지사항 ID"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "삭제 성공 (응답 본문 없음)"
+          },
+          "403": {
+            "description": "관리자 권한 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "공지사항을 찾을 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reports": {
+      "post": {
+        "tags": ["reports"],
+        "summary": "문제 신고 생성",
+        "description": "문제를 신고합니다.",
+        "operationId": "createReport",
+        "security": [{"bearerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "신고 접수됨",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/CreatedEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "인증 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "문제를 찾을 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": ["reports"],
+        "summary": "신고 목록 조회",
+        "description": "신고 목록을 조회합니다. 관리자 전용입니다.",
+        "operationId": "listReports",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          { "$ref": "#/components/parameters/Page" },
+          { "$ref": "#/components/parameters/PageSize" },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": { "type": "string" },
+            "description": "신고 상태 필터"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "신고 목록",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "관리자 권한 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reports/{reportId}": {
+      "patch": {
+        "tags": ["reports"],
+        "summary": "신고 처리 상태 변경",
+        "description": "신고의 처리 상태와 관리자 댓글을 수정합니다. 관리자 전용입니다.",
+        "operationId": "updateReport",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reportId",
+            "required": true,
+            "schema": { "type": "integer" },
+            "description": "신고 ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "수정된 신고",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "관리자 권한 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "신고를 찾을 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/users": {
+      "get": {
+        "tags": ["admin"],
+        "summary": "사용자 목록 조회",
+        "description": "전체 사용자 목록을 검색·역할 필터·페이지네이션과 함께 조회합니다. 관리자 전용입니다.",
+        "operationId": "listAdminUsers",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          { "$ref": "#/components/parameters/Page" },
+          { "$ref": "#/components/parameters/PageSize" },
+          {
+            "in": "query",
+            "name": "search",
+            "schema": { "type": "string" },
+            "description": "사용자명 또는 이메일 검색어"
+          },
+          {
+            "in": "query",
+            "name": "role",
+            "schema": { "type": "string", "enum": ["USER", "ADMIN", "SUPER_ADMIN"] },
+            "description": "역할 필터"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "사용자 목록",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "관리자 권한 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/dashboard": {
+      "get": {
+        "tags": ["admin"],
+        "summary": "대시보드 통계 조회",
+        "description": "사용자·문제·카테고리·시험·게시문제 수 등 대시보드 통계를 조회합니다. 관리자 전용입니다.",
+        "operationId": "adminDashboard",
+        "security": [{"bearerAuth": []}],
+        "responses": {
+          "200": {
+            "description": "대시보드 통계",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "관리자 권한 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/logs": {
+      "get": {
+        "tags": ["admin"],
+        "summary": "감사 로그 목록 조회",
+        "description": "관리자 감사 로그 목록을 조회합니다. 관리자 전용입니다.",
+        "operationId": "listAdminLogs",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          { "$ref": "#/components/parameters/Page" },
+          { "$ref": "#/components/parameters/PageSize" },
+          {
+            "in": "query",
+            "name": "adminId",
+            "schema": { "type": "integer" },
+            "description": "관리자 ID 필터"
+          },
+          {
+            "in": "query",
+            "name": "action",
+            "schema": { "type": "string" },
+            "description": "작업 유형 필터"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "감사 로그 목록",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "관리자 권한 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/settings": {
+      "get": {
+        "tags": ["admin"],
+        "summary": "시스템 설정 목록 조회",
+        "description": "시스템 설정 목록을 조회합니다. 관리자 전용입니다.",
+        "operationId": "listSystemSettings",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          { "$ref": "#/components/parameters/Page" },
+          { "$ref": "#/components/parameters/PageSize" }
+        ],
+        "responses": {
+          "200": {
+            "description": "시스템 설정 목록",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "관리자 권한 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/live": {
+      "get": {
+        "tags": ["health"],
+        "summary": "라이브니스 체크",
+        "description": "서버가 살아있는지 확인합니다. 인증 불필요.",
+        "operationId": "liveness",
+        "responses": {
+          "200": {
+            "description": "서버 정상",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": { "type": "string", "example": "ok" }
+                  },
+                  "required": ["status"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "tags": ["health"],
+        "summary": "레디니스 체크",
+        "description": "DB 연결 상태를 포함해 서버가 요청 처리에 준비되었는지 확인합니다. 인증 불필요.",
+        "operationId": "readiness",
+        "responses": {
+          "200": {
+            "description": "서버 준비 완료",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": { "type": "string", "example": "ok" }
+                  },
+                  "required": ["status"]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "서버 사용 불가 (DB 연결 실패 등)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": { "type": "string", "example": "unavailable" }
+                  },
+                  "required": ["status"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/settings/{key}": {
+      "patch": {
+        "tags": ["admin"],
+        "summary": "시스템 설정 수정",
+        "description": "특정 시스템 설정을 수정합니다. 관리자 전용입니다.",
+        "operationId": "updateSystemSetting",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "설정 키"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SystemSettingUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "수정된 시스템 설정",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/OkEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "관리자 권한 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "설정을 찾을 수 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/responses/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {},
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "JWT 액세스 토큰. 형식: `Bearer <access_token>`"
+      }
+    },
+    "schemas": {
+      "UserOut": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "description": "사용자 ID" },
+          "username": { "type": "string", "description": "사용자명" },
+          "email": { "type": "string", "format": "email", "description": "이메일" },
+          "role": { "type": "string", "enum": ["USER", "ADMIN", "SUPER_ADMIN"], "description": "사용자 역할" },
+          "emailVerified": { "type": "boolean", "description": "이메일 인증 여부" },
+          "createdAt": { "type": "string", "format": "date-time", "description": "생성 일시 (UTC)", "nullable": true }
+        },
+        "required": ["id", "username", "email", "role", "emailVerified"]
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "required": ["username", "email", "password"],
+        "properties": {
+          "username": { "type": "string", "minLength": 3, "maxLength": 100, "description": "사용자명" },
+          "email": { "type": "string", "format": "email", "description": "이메일" },
+          "password": { "type": "string", "minLength": 8, "maxLength": 128, "description": "비밀번호" }
+        }
+      },
+      "RegisterResponse": {
+        "type": "object",
+        "properties": {
+          "user": { "$ref": "#/components/schemas/UserOut" }
+        },
+        "required": ["user"]
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": ["identifier", "password"],
+        "properties": {
+          "identifier": { "type": "string", "description": "사용자명 또는 이메일" },
+          "password": { "type": "string", "description": "비밀번호" }
+        }
+      },
+      "LoginResponse": {
+        "type": "object",
+        "properties": {
+          "accessToken": { "type": "string", "description": "JWT 액세스 토큰" },
+          "refreshToken": { "type": "string", "description": "JWT 리프레시 토큰" },
+          "tokenType": { "type": "string", "default": "Bearer", "description": "토큰 타입" },
+          "expiresIn": { "type": "integer", "description": "액세스 토큰 만료 시간 (초)" },
+          "user": { "$ref": "#/components/schemas/UserOut" }
+        },
+        "required": ["accessToken", "refreshToken", "tokenType", "expiresIn", "user"]
+      },
+      "RefreshRequest": {
+        "type": "object",
+        "required": ["refreshToken"],
+        "properties": {
+          "refreshToken": { "type": "string", "description": "리프레시 토큰" }
+        }
+      },
+      "RefreshResponse": {
+        "type": "object",
+        "properties": {
+          "accessToken": { "type": "string" },
+          "refreshToken": { "type": "string" },
+          "tokenType": { "type": "string", "default": "Bearer" },
+          "expiresIn": { "type": "integer" }
+        },
+        "required": ["accessToken", "refreshToken", "tokenType", "expiresIn"]
+      },
+      "VerifyEmailRequest": {
+        "type": "object",
+        "required": ["token"],
+        "properties": {
+          "token": { "type": "string", "description": "인증 토큰" }
+        }
+      },
+      "VerifyEmailResponse": {
+        "type": "object",
+        "properties": {
+          "verified": { "type": "boolean", "description": "인증 성공 여부" }
+        },
+        "required": ["verified"]
+      },
+      "ResendVerificationRequest": {
+        "type": "object",
+        "required": ["email"],
+        "properties": {
+          "email": { "type": "string", "format": "email", "description": "이메일" }
+        }
+      },
+      "ForgotPasswordRequest": {
+        "type": "object",
+        "required": ["email"],
+        "properties": {
+          "email": { "type": "string", "format": "email", "description": "이메일" }
+        }
+      },
+      "ResetPasswordRequest": {
+        "type": "object",
+        "required": ["token", "newPassword"],
+        "properties": {
+          "token": { "type": "string", "description": "재설정 토큰" },
+          "newPassword": { "type": "string", "minLength": 8, "maxLength": 128, "description": "새 비밀번호" }
+        }
+      },
+      "ChangePasswordRequest": {
+        "type": "object",
+        "required": ["currentPassword", "newPassword"],
+        "properties": {
+          "currentPassword": { "type": "string", "description": "현재 비밀번호" },
+          "newPassword": { "type": "string", "minLength": 8, "maxLength": 128, "description": "새 비밀번호" }
+        }
+      },
+      "SessionOut": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "userAgent": { "type": "string", "nullable": true },
+          "ipAddress": { "type": "string", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time", "nullable": true },
+          "expiresAt": { "type": "string", "format": "date-time", "nullable": true },
+          "isRevoked": { "type": "boolean" }
+        },
+        "required": ["id", "isRevoked"]
+      },
+      "UpdateUserRequest": {
+        "type": "object",
+        "properties": {
+          "username": { "type": "string", "minLength": 3, "maxLength": 100, "description": "새 사용자명" }
+        }
+      },
+      "DeleteAccountRequest": {
+        "type": "object",
+        "required": ["password"],
+        "properties": {
+          "password": { "type": "string", "description": "현재 비밀번호" }
+        }
+      },
+      "CategoryOut": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "name": { "type": "string" },
+          "description": { "type": "string", "nullable": true }
+        },
+        "required": ["id", "name"]
+      },
+      "CategoryCreateRequest": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string", "description": "카테고리 이름" }
+        }
+      },
+      "ChoiceOut": {
+        "type": "object",
+        "properties": {
+          "key": { "type": "string", "description": "선택지 키 (예: A, B, C, D)" },
+          "text": { "type": "string", "description": "선택지 내용" }
+        },
+        "required": ["key", "text"]
+      },
+      "ChoiceCreate": {
+        "type": "object",
+        "required": ["key", "text"],
+        "properties": {
+          "key": { "type": "string", "description": "선택지 키" },
+          "text": { "type": "string", "description": "선택지 내용" }
+        }
+      },
+      "QuestionOut": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "categoryId": { "type": "integer" },
+          "content": { "type": "string" },
+          "choices": { "type": "array", "items": { "$ref": "#/components/schemas/ChoiceOut" } },
+          "difficulty": { "type": "string", "description": "난이도 (예: NORMAL, HARD)" },
+          "status": { "type": "string", "description": "상태 (DRAFT, PUBLISHED, ARCHIVED)" },
+          "createdAt": { "type": "string", "format": "date-time", "nullable": true },
+          "updatedAt": { "type": "string", "format": "date-time", "nullable": true },
+          "answer": { "type": "string", "nullable": true, "description": "정답 키 (관리자 또는 제출 후 노출)" },
+          "explanation": { "type": "string", "nullable": true, "description": "해설 (관리자 또는 제출 후 노출)" }
+        },
+        "required": ["id", "categoryId", "content", "choices", "difficulty", "status"]
+      },
+      "QuestionCreateRequest": {
+        "type": "object",
+        "required": ["categoryId", "content", "choices", "answer"],
+        "properties": {
+          "categoryId": { "type": "integer", "description": "카테고리 ID" },
+          "content": { "type": "string", "minLength": 1, "description": "문제 내용" },
+          "choices": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 10,
+            "items": { "$ref": "#/components/schemas/ChoiceCreate" },
+            "description": "선택지 목록 (2~10개)"
+          },
+          "answer": { "type": "string", "minLength": 1, "maxLength": 10, "description": "정답 키 (선택지 키 중 하나)" },
+          "explanation": { "type": "string", "nullable": true, "description": "해설" },
+          "difficulty": { "type": "string", "default": "NORMAL", "description": "난이도" },
+          "status": { "type": "string", "default": "DRAFT", "description": "상태" }
+        }
+      },
+      "QuestionUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "categoryId": { "type": "integer", "nullable": true },
+          "content": { "type": "string", "minLength": 1, "nullable": true },
+          "choices": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 10,
+            "items": { "$ref": "#/components/schemas/ChoiceCreate" },
+            "nullable": true
+          },
+          "answer": { "type": "string", "minLength": 1, "maxLength": 10, "nullable": true },
+          "explanation": { "type": "string", "nullable": true },
+          "difficulty": { "type": "string", "nullable": true },
+          "status": { "type": "string", "nullable": true }
+        }
+      },
+      "QuestionStatusRequest": {
+        "type": "object",
+        "required": ["status"],
+        "properties": {
+          "status": { "type": "string", "enum": ["DRAFT", "PUBLISHED", "ARCHIVED"], "description": "문제 상태" }
+        }
+      },
+      "ExamChoiceOut": {
+        "type": "object",
+        "properties": {
+          "key": { "type": "string" },
+          "text": { "type": "string" }
+        },
+        "required": ["key", "text"]
+      },
+      "ExamQuestionOut": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "position": { "type": "integer" },
+          "content": { "type": "string" },
+          "choices": { "type": "array", "items": { "$ref": "#/components/schemas/ExamChoiceOut" } },
+          "correctAnswer": { "type": "string", "nullable": true, "description": "정답 키 (PRACTICE 모드 또는 제출 후 노출)" },
+          "explanation": { "type": "string", "nullable": true, "description": "해설 (PRACTICE 모드 또는 제출 후 노출)" }
+        },
+        "required": ["id", "position", "content", "choices"]
+      },
+      "ExamCreateRequest": {
+        "type": "object",
+        "properties": {
+          "mode": { "type": "string", "default": "PRACTICE", "enum": ["PRACTICE", "MOCK"], "description": "시험 모드" },
+          "questionCount": { "type": "integer", "default": 10, "minimum": 1, "maximum": 100, "description": "문제 수" },
+          "categoryId": { "type": "integer", "nullable": true, "description": "카테고리 필터" },
+          "difficulty": { "type": "string", "nullable": true, "description": "난이도 필터" }
+        }
+      },
+      "ExamOut": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "mode": { "type": "string" },
+          "status": { "type": "string" },
+          "totalQuestions": { "type": "integer" },
+          "answeredQuestions": { "type": "integer" },
+          "correctAnswers": { "type": "integer" },
+          "incorrectAnswers": { "type": "integer" },
+          "unansweredQuestions": { "type": "integer" },
+          "score": { "type": "integer" },
+          "startedAt": { "type": "string", "format": "date-time", "nullable": true },
+          "expiresAt": { "type": "string", "format": "date-time", "nullable": true },
+          "submittedAt": { "type": "string", "format": "date-time", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time", "nullable": true }
+        },
+        "required": ["id", "mode", "status", "totalQuestions", "answeredQuestions", "correctAnswers", "incorrectAnswers", "unansweredQuestions", "score"]
+      },
+      "ExamDetailOut": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ExamOut" },
+          {
+            "type": "object",
+            "properties": {
+              "questions": { "type": "array", "items": { "$ref": "#/components/schemas/ExamQuestionOut" } }
+            },
+            "required": ["questions"]
+          }
+        ]
+      },
+      "ExamSaveAnswerRequest": {
+        "type": "object",
+        "required": ["questionId"],
+        "properties": {
+          "questionId": { "type": "integer", "description": "문제 ID" },
+          "selectedChoice": { "type": "string", "nullable": true, "description": "선택한 선택지 키" }
+        }
+      },
+      "ExamSubmitRequest": {
+        "type": "object",
+        "properties": {}
+      },
+      "ExamResultOut": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "examId": { "type": "integer" },
+          "totalQuestions": { "type": "integer" },
+          "answeredQuestions": { "type": "integer" },
+          "correctAnswers": { "type": "integer" },
+          "incorrectAnswers": { "type": "integer" },
+          "unansweredQuestions": { "type": "integer" },
+          "score": { "type": "integer" },
+          "timeTakenSeconds": { "type": "integer" },
+          "submittedAt": { "type": "string", "format": "date-time", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time", "nullable": true }
+        },
+        "required": ["id", "examId", "totalQuestions", "answeredQuestions", "correctAnswers", "incorrectAnswers", "unansweredQuestions", "score", "timeTakenSeconds"]
+      },
+      "BookmarkOut": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "questionId": { "type": "integer" },
+          "createdAt": { "type": "string", "format": "date-time", "nullable": true }
+        },
+        "required": ["id", "questionId"]
+      },
+      "BookmarkCreateRequest": {
+        "type": "object",
+        "required": ["questionId"],
+        "properties": {
+          "questionId": { "type": "integer" }
+        }
+      },
+      "WrongAnswerOut": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "questionId": { "type": "integer" },
+          "selectedChoice": { "type": "string" },
+          "correctAnswer": { "type": "string" },
+          "resolved": { "type": "boolean" },
+          "attemptCount": { "type": "integer" },
+          "lastIncorrectAt": { "type": "string", "format": "date-time", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time", "nullable": true },
+          "updatedAt": { "type": "string", "format": "date-time", "nullable": true }
+        },
+        "required": ["id", "questionId", "selectedChoice", "correctAnswer", "resolved", "attemptCount"]
+      },
+      "StudyHistoryOut": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "mode": { "type": "string" },
+          "score": { "type": "integer" },
+          "totalQuestions": { "type": "integer" },
+          "answeredQuestions": { "type": "integer" },
+          "correctAnswers": { "type": "integer" },
+          "durationMinutes": { "type": "integer" },
+          "createdAt": { "type": "string", "format": "date-time", "nullable": true }
+        },
+        "required": ["id", "mode", "score", "totalQuestions", "answeredQuestions", "correctAnswers", "durationMinutes"]
+      },
+      "NoticeOut": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "title": { "type": "string" },
+          "content": { "type": "string" },
+          "isPublished": { "type": "boolean" },
+          "createdAt": { "type": "string", "format": "date-time", "nullable": true },
+          "updatedAt": { "type": "string", "format": "date-time", "nullable": true }
+        },
+        "required": ["id", "title", "content", "isPublished"]
+      },
+      "NoticeCreateRequest": {
+        "type": "object",
+        "required": ["title", "content"],
+        "properties": {
+          "title": { "type": "string" },
+          "content": { "type": "string" },
+          "isPublished": { "type": "boolean", "default": true }
+        }
+      },
+      "NoticeUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "title": { "type": "string", "nullable": true },
+          "content": { "type": "string", "nullable": true },
+          "isPublished": { "type": "boolean", "nullable": true }
+        }
+      },
+      "ReportOut": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "questionId": { "type": "integer" },
+          "reason": { "type": "string" },
+          "description": { "type": "string", "nullable": true },
+          "status": { "type": "string" },
+          "adminComment": { "type": "string", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time", "nullable": true },
+          "updatedAt": { "type": "string", "format": "date-time", "nullable": true }
+        },
+        "required": ["id", "questionId", "reason", "status"]
+      },
+      "ReportCreateRequest": {
+        "type": "object",
+        "required": ["questionId", "reason"],
+        "properties": {
+          "questionId": { "type": "integer" },
+          "reason": { "type": "string" },
+          "description": { "type": "string", "nullable": true }
+        }
+      },
+      "ReportUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string", "nullable": true },
+          "adminComment": { "type": "string", "nullable": true }
+        }
+      },
+      "AdminLogOut": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "adminId": { "type": "integer" },
+          "action": { "type": "string" },
+          "targetResource": { "type": "string" },
+          "targetId": { "type": "string", "nullable": true },
+          "logMetadata": { "type": "string", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time", "nullable": true }
+        },
+        "required": ["id", "adminId", "action", "targetResource"]
+      },
+      "SystemSettingOut": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "key": { "type": "string" },
+          "value": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time", "nullable": true },
+          "updatedAt": { "type": "string", "format": "date-time", "nullable": true }
+        },
+        "required": ["id", "key", "value"]
+      },
+      "SystemSettingUpdateRequest": {
+        "type": "object",
+        "required": ["key", "value"],
+        "properties": {
+          "key": { "type": "string" },
+          "value": { "type": "string" }
+        }
+      },
+      "QuizQuestionPublic": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "content": { "type": "string" },
+          "choices": { "type": "array", "items": { "type": "string" } },
+          "categoryId": { "type": "integer" }
+        },
+        "required": ["id", "content", "choices", "categoryId"]
+      }
+    },
+    "parameters": {
+      "Page": {
+        "in": "query",
+        "name": "page",
+        "schema": { "type": "integer", "default": 1, "minimum": 1 },
+        "description": "페이지 번호"
+      },
+      "PageSize": {
+        "in": "query",
+        "name": "pageSize",
+        "schema": { "type": "integer", "default": 20, "minimum": 1, "maximum": 100 },
+        "description": "페이지당 항목 수"
+      }
+    },
+    "responses": {
+      "OkEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean", "const": true },
+          "data": { "type": "object" }
+        },
+        "required": ["success", "data"]
+      },
+      "CreatedEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean", "const": true },
+          "data": { "type": "object" }
+        },
+        "required": ["success", "data"]
+      },
+      "ErrorEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean", "const": false },
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": { "type": "string" },
+              "message": { "type": "string" },
+              "details": { "type": "object", "nullable": true }
+            },
+            "required": ["code", "message", "details"]
+          }
+        },
+        "required": ["success", "error"]
+      }
+    }
+  },
+  "tags": [
+    { "name": "auth", "description": "인증 — 회원가입, 로그인, 토큰 재발급, 로그아웃, 이메일 인증, 비밀번호 재설정" },
+    { "name": "users", "description": "사용자 — 내 정보 조회, 수정, 회원 탈퇴" },
+    { "name": "categories", "description": "카테고리 — 문제 카테고리 CRUD (관리자 전용)" },
+    { "name": "questions", "description": "문제 — 문제 조회, 생성, 수정, 삭제, 상태 변경, 대량 가져오기" },
+    { "name": "admin-questions", "description": "관리자 문제 — 문제 상태 변경, 대량 가져오기 (관리자 전용)" },
+    { "name": "exams", "description": "시험 — 시험 생성, 목록, 상세, 답안 저장, 제출, 결과, 삭제" },
+    { "name": "bookmarks", "description": "북마크 — 문제 북마크 추가, 목록, 삭제" },
+    { "name": "wrong-answers", "description": "오답 — 오답 목록, 오답 처리 완료 표시" },
+    { "name": "study-history", "description": "학습 이력 — 시험 응시 이력 조회" },
+    { "name": "notices", "description": "공지사항 — 공지 목록, 상세, 생성, 수정, 삭제 (관리자 전용)" },
+    { "name": "reports", "description": "신고 — 문제 신고, 신고 목록, 처리 상태 변경 (관리자 전용)" },
+    { "name": "admin", "description": "관리 — 사용자 목록, 대시보드, 감사 로그, 시스템 설정 (관리자 전용)" }
+  ],
+  "externalDocs": {
+    "description": "HTML API 명세서",
+    "url": "https://linuxmaster.run.place/api-docs"
+  }
+}

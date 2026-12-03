@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LinuxMaster 문제은행 API — 프론트엔드 연동 문서</title>
+<style>
+  :root {
+    --brand: #2563eb;
+    --brand-dark: #1d4ed8;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --bg: #f8fafc;
+    --panel: #ffffff;
+    --success: #15803d;
+    --danger: #dc2626;
+    --warning: #d97706;
+    --info: #0891b2;
+    --radius: 8px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans KR", sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    line-height: 1.6;
+  }
+  header {
+    background: var(--brand);
+    color: #fff;
+    padding: 24px 32px;
+    box-shadow: var(--shadow);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-inner { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .logo { font-weight: 800; font-size: 1.5rem; letter-spacing: -0.5px; display: flex; align-items: center; gap: 8px; }
+  .logo-dot { width: 8px; height: 8px; background: #22c55e; border-radius: 50%; box-shadow: 0 0 0 4px rgba(34,197,94,0.2); }
+  .tagline { color: #bfdbfe; font-size: 0.95rem; }
+  .base-url {
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.3);
+    padding: 6px 12px;
+    border-radius: var(--radius);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.85rem;
+    color: #dbeafe;
+    margin-left: auto;
+    word-break: break-all;
+  }
+
+  .container { max-width: 1200px; margin: 0 auto; padding: 32px; }
+  h2 { font-size: 1.25rem; margin: 32px 0 12px; color: var(--ink); border-bottom: 2px solid var(--line); padding-bottom: 6px; }
+  h3 { font-size: 1rem; margin: 24px 0 8px; color: var(--brand-dark); }
+  p { margin: 8px 0; color: var(--ink); }
+  ul, ol { margin: 8px 0 16px 22px; color: var(--ink); }
+  li { margin-bottom: 6px; }
+
+  .note {
+    background: #fffbeb; border-left: 4px solid var(--warning);
+    padding: 12px 16px; margin: 16px 0; border-radius: 0 var(--radius) var(--radius) 0;
+    font-size: 0.9rem; color: #78350f;
+  }
+  .note b { color: #92400e; }
+  .note.info { background: #eff6ff; border-left-color: var(--brand); color: #1e40af; }
+  .note.info b { color: #1e40af; }
+
+  pre {
+    background: #0f172a; color: #e2e8f0; padding: 14px 16px;
+    border-radius: var(--radius); font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.85rem; overflow-x: auto; margin: 10px 0; border: 1px solid #1e293b;
+  }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; background: #f1f5f9; padding: 2px 6px; border-radius: 4px; }
+  pre code { background: transparent; padding: 0; color: inherit; }
+
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.9rem; }
+  th { text-align: left; padding: 8px 10px; background: #f8fafc; color: var(--muted); border-bottom: 2px solid var(--line); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.4px; }
+  td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+
+  .badge { font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 10px; text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap; }
+  .auth-required { background: #dbeafe; color: #1e40af; }
+  .auth-public { background: #dcfce7; color: #166534; }
+  .method-get { background: #16a34a; color: #fff; font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 4px; }
+  .method-post { background: var(--brand); color: #fff; font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 4px; }
+  .method-patch { background: var(--warning); color: #fff; font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 4px; }
+  .method-delete { background: var(--danger); color: #fff; font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 4px; }
+
+  .checklist { list-style: none; margin-left: 0; }
+  .checklist li { padding: 8px 0; border-bottom: 1px solid var(--line); display: flex; align-items: start; gap: 10px; }
+  .checklist li:last-child { border-bottom: none; }
+  .check-box { width: 20px; height: 20px; border: 2px solid var(--line); border-radius: 4px; flex-shrink: 0; margin-top: 2px; }
+
+  .endpoint-row {
+    display: flex; align-items: center; gap: 10px; margin: 12px 0; flex-wrap: wrap;
+  }
+  .path { font-family: ui-monospace, monospace; font-weight: 600; color: var(--brand-dark); flex: 1; min-width: 150px; }
+
+  .envelope-box { background: #f8fafc; border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin: 16px 0; }
+  .envelope-box h4 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); margin-bottom: 8px; }
+
+  .footer { margin-top: 48px; padding: 24px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.85rem; text-align: center; }
+  .anchor-link { color: var(--muted); text-decoration: none; margin-left: 6px; font-size: 0.8rem; }
+  .anchor-link:hover { color: var(--brand); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-dot"></div>
+      <div>LinuxMaster<span style="font-weight:400;">문제은행</span> API</div>
+    </div>
+    <div class="tagline">프론트엔드(CSR) 연동용 정적 문서</div>
+    <div class="base-url">
+      Base URL: <kbd>https://linuxmaster.run.place/api/v1</kbd>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+<h2><a id="overview"><span class="anchor-link">#</span></a>1. 이 문서について</h2>
+<p>이 문서는 프론트엔드(CSR)가 LinuxMaster 문제은행 백엔드 API를 연동할 때 보는 정적 문서입니다. Swagger UI 같은 대화형 뷰어는 참고용이며, 실제 연동 시에는 이 문서와 예시 코드를 기준으로 구현하세요.</p>
+
+<div class="note info">대화형 테스트가 필요하면 <code>swagger.html</code>을 열어 <b>Try it out</b>으로 직접 호출해볼 수 있습니다. OpenAPI 스펙은 <code>openapi.json</code>입니다.</div>
+
+<h2><a id="basics"><span class="anchor-link">#</span></a>2. 기본 정보</h2>
+<table>
+  <thead><tr><th>항목</th><th>값</th></tr></thead>
+  <tbody>
+    <tr><td style="width:30%">Base URL</td><td><code>https://linuxmaster.run.place/api/v1</code></td></tr>
+    <tr><td>프로토콜</td><td>HTTPS only (HTTP는 301 리다이렉트)</td></tr>
+    <tr><td>응답 형식</td><td>표준 봉투(envelope): 성공 <code>{ success: true, data }</code> / 실패 <code>{ success: false, error: { code, message, details } }</code></td></tr>
+    <tr><td>JSON 키</td><td>camelCase (예: <code>accessToken</code>, <code>categoryId</code>, <code>pageSize</code>)</td></tr>
+    <tr><td>날짜·시간</td><td>ISO-8601 UTC (예: <code>2026-12-02T14:30:00Z</code>)</td></tr>
+    <tr><td>인증</td><td>대부분의 엔드포인트는 <code>Authorization: Bearer &lt;access_token&gt;</code> 필요</td></tr>
+  </tbody>
+</table>
+
+<div class="envelope-box">
+  <h4>성공 응답 (단일 객체)</h4>
+  <pre><code>{ "success": true, "data": { ... } }</code></pre>
+</div>
+<div class="envelope-box">
+  <h4>성공 응답 (목록 + 페이지네이션)</h4>
+  <pre><code>{ "success": true, "data": { "items": [ ... ], "pagination": { "page": 1, "pageSize": 20, "totalItems": 100, "totalPages": 5, "hasNext": true, "hasPrevious": false } } }</code></pre>
+</div>
+<div class="envelope-box">
+  <h4>실패 응답</h4>
+  <pre><code>{ "success": false, "error": { "code": "VALIDATION_ERROR", "message": "요청 필드가 유효하지 않습니다.", "details": null } }</code></pre>
+</div>
+
+<h2><a id="auth"><span class="anchor-link">#</span></a>3. 인증 흐름</h2>
+<p>프론트엔드 연동 시 아래 순서대로 구현하세요.</p>
+
+<ol>
+  <li><b>로그인:</b> <code>POST /auth/login</code>로 <code>accessToken</code>, <code>refreshToken</code>, <code>expiresIn</code>(초)를 받습니다. 액세스 토큰 만료는 15분입니다.</li>
+  <li><b>토큰 저장:</b> 메모리 상태 또는 <b>httpOnly 쿠키</b>에 저장하세요. localStorage는 XSS 위험이 있어 권장하지 않습니다.</li>
+  <li><b>인증 필요 요청:</b> 모든 인증 필요 엔드포인트에 <code>Authorization: Bearer &lt;accessToken&gt;</code> 헤더를 붙입니다.</li>
+  <li><b>401 응답 처리:</b> 액세스 토큰 만료 시 <code>POST /auth/refresh</code>로 <code>refreshToken</code>을 보내 새 <code>accessToken</code>를 발급받고, 저장된 토큰을 교체한 뒤 원래 요청을 재시도합니다.</li>
+  <li><b>재로그인:</b> <code>refreshToken</code>이 만료(7일)되거나 해지되면 사용자를 로그인 화면으로 보냅니다.</li>
+</ol>
+
+<h3>예시 코드 (fetch + 토큰 재발급 인터셉터)</h3>
+<pre><code class="language-js">const BASE = 'https://linuxmaster.run.place/api/v1';
+
+let accessToken = null;
+let refreshToken = null;
+let isRefreshing = false;
+
+// 기본 요청
+async function request(path, options = {}) {
+  const res = await fetch(`${BASE}${path}`, {
+    headers: {
+      'Content-Type': 'application/json',
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      ...options.headers,
+    },
+    ...options,
+  });
+  const data = await res.json();
+  if (!res.ok) throw data; // { success: false, error: { code, message, details } }
+  return data; // { success: true, data: ... }
+}
+
+// 로그인
+async function login(identifier, password) {
+  const { data } = await request('/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ identifier, password }),
+  });
+  accessToken = data.accessToken;
+  refreshToken = data.refreshToken;
+  // httpOnly 쿠키 또는 메모리에 저장 (localStorage 비권장)
+  return data;
+}
+
+// 토큰 재발급 + 원래 요청 재시도
+async function requestWithAuth(path, options = {}) {
+  let res = await fetch(`${BASE}${path}`, {
+    ...options,
+    headers: {
+      ...options.headers,
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
+
+  if (res.status === 401 && !isRefreshing) {
+    isRefreshing = true;
+    try {
+      const refreshRes = await fetch(`${BASE}/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+      });
+      if (!refreshRes.ok) throw new Error('refresh failed');
+      const refreshData = await refreshRes.json();
+      accessToken = refreshData.data.accessToken;
+      refreshToken = refreshData.data.refreshToken;
+
+      // 원래 요청 재시도
+      res = await fetch(`${BASE}${path}`, {
+        ...options,
+        headers: {
+          ...options.headers,
+          Authorization: `Bearer ${accessToken}`,
+        },
+      });
+    } finally {
+      isRefreshing = false;
+    }
+  }
+
+  return res.json();
+}
+
+// 사용 예
+// const { data } = await requestWithAuth('/users/me');
+// console.log(data.user.username);
+</code></pre>
+
+<h2><a id="errors"><span class="anchor-link">#</span></a>4. 에러 코드 처리</h2>
+<p>모든 실패 응답은 <code>{ success: false, error: { code, message, details } }</code> 형태입니다. <code>code</code>로 분기 처리하세요.</p>
+<table>
+  <thead><tr><th>코드</th><th>HTTP</th><th>의미</th><th>프론트엔드 대응</th></tr></thead>
+  <tbody>
+    <tr><td><code>INVALID_CREDENTIALS</code></td><td>401</td><td>잘못된 인증 정보</td><td>로그인 실패 메시지 표시</td></tr>
+    <tr><td><code>REFRESH_TOKEN_EXPIRED</code></td><td>401</td><td>리프레시 토큰 만료</td><td>재로그인 유도</td></tr>
+    <tr><td><code>REFRESH_TOKEN_REVOKED</code></td><td>401</td><td>리프레시 토큰 해지</td><td>재로그인 유도</td></tr>
+    <tr><td><code>EMAIL_NOT_VERIFIED</code></td><td>403</td><td>이메일 미인증</td><td>인증 메일 재발송 안내</td></tr>
+    <tr><td><code>ACCOUNT_DISABLED</code></td><td>403</td><td>계정 비활성화</td><td>계정 정지 안내</td></tr>
+    <tr><td><code>USERNAME_ALREADY_EXISTS</code></td><td>409</td><td>중복 사용자명</td><td>다른 사용자명 입력 유도</td></tr>
+    <tr><td><code>EMAIL_ALREADY_EXISTS</code></td><td>409</td><td>중복 이메일</td><td>로그인 또는 비밀번호 찾기 안내</td></tr>
+    <tr><td><code>CATEGORY_ALREADY_EXISTS</code></td><td>409</td><td>중복 카테고리</td><td>관리자 기능 관련</td></tr>
+    <tr><td><code>CATEGORY_IN_USE</code></td><td>409</td><td>카테고리 사용 중 (삭제 불가)</td><td>관리자 기능 관련</td></tr>
+    <tr><td><code>VALIDATION_ERROR</code></td><td>422</td><td>요청 검증 실패</td><td><code>details</code>의 필드별 메시지 표시</td></tr>
+    <tr><td><code>INVALID_QUESTION</code></td><td>422</td><td>잘못된 문제 데이터</td><td>관리자 기능 관련</td></tr>
+    <tr><td><code>INSUFFICIENT_QUESTIONS</code></td><td>400</td><td>문제 수 부족</td><td>시험 생성 불가 안내</td></tr>
+    <tr><td><code>EXAM_ALREADY_SUBMITTED</code></td><td>409</td><td>이미 제출된 시험</td><td>재제출 불가 안내</td></tr>
+    <tr><td><code>EXAM_EXPIRED</code></td><td>409</td><td>시험 만료</td><td>시험 만료 안내</td></tr>
+    <tr><td><code>NOT_FOUND</code> (리소스별)</td><td>404</td><td>리소스 없음</td><td>존재하지 않는 리소스 안내</td></tr>
+    <tr><td><code>FORBIDDEN</code></td><td>403</td><td>관리자 권한 필요</td><td>관리자 전용 기능 접근 불가 안내</td></tr>
+    <tr><td><code>INTERNAL_SERVER_ERROR</code></td><td>500</td><td>서버 오류</td><td>재시도 또는 나중에 다시 시도 안내</td></tr>
+  </tbody>
+</table>
+
+<h2><a id="checklist"><span class="anchor-link">#</span></a>5. 연동 체크리스트</h2>
+<p>프론트엔드 개발 완료 전 반드시 확인하세요.</p>
+<ul class="checklist">
+  <li><span class="check-box"></span> Base URL이 <code>https://linuxmaster.run.place/api/v1</code>인가?</li>
+  <li><span class="check-box"></span> 모든 API 호출이 HTTPS인가? (HTTP는 301 리다이렉트)</li>
+  <li><span class="check-box"></span> 로그인 후 <code>accessToken</code>과 <code>refreshToken</code>을 저장하는가?</li>
+  <li><span class="check-box"></span> 인증 필요 엔드포인트에 <code>Authorization: Bearer &lt;token&gt;</code> 헤더를 붙이는가?</li>
+  <li><span class="check-box"></span> 401 응답 시 <code>/auth/refresh</code>로 토큰 재발급 후 재시도하는가?</li>
+  <li><span class="check-box"></span> 응답을 봉투 형식(<code>{ success, data }</code> / <code>{ success, error }</code>)으로 파싱하는가?</li>
+  <li><span class="check-box"></span> JSON 키를 camelCase로 다루는가? (스네이크_case가 아님)</li>
+  <li><span class="check-box"></span> 날짜 문자열을 ISO-8601 UTC로 파싱하는가?</li>
+  <li><span class="check-box"></span> 페이지네이션 응답(<code>pagination</code>)을 처리하는가?</li>
+  <li><span class="check-box"></span> Swagger UI(<code>swagger.html</code>)로 주요 엔드포인트를 직접 테스트해봤는가?</li>
+</ul>
+
+<h2><a id="endpoints"><span class="anchor-link">#</span></a>6. 엔드포인트 요약</h2>
+<p>아래는 프론트엔드가 주로 쓸 엔드포인트입니다. 상세 스펙은 <code>swagger.html</code> 또는 <code>openapi.json</code>을 참고하세요.</p>
+
+<table>
+  <thead><tr><th>메서드</th><th>경로</th><th>인증</th><th>설명</th></tr></thead>
+  <tbody>
+    <tr><td><span class="method-post">POST</span></td><td><span class="path">/auth/register</span></td><td><span class="badge auth-public">Public</span></td><td>회원가입</td></tr>
+    <tr><td><span class="method-post">POST</span></td><td><span class="path">/auth/login</span></td><td><span class="badge auth-public">Public</span></td><td>로그인 (토큰 발급)</td></tr>
+    <tr><td><span class="method-post">POST</span></td><td><span class="path">/auth/refresh</span></td><td><span class="badge auth-public">Public</span></td><td>액세스 토큰 재발급</td></tr>
+    <tr><td><span class="method-post">POST</span></td><td><span class="path">/auth/logout</span></td><td><span class="badge auth-required">필수</span></td><td>로그아웃</td></tr>
+    <tr><td><span class="method-get">GET</span></td><td><span class="path">/auth/me</span></td><td><span class="badge auth-required">필수</span></td><td>내 정보 조회</td></tr>
+    <tr><td><span class="method-get">GET</span></td><td><span class="path">/categories</span></td><td><span class="badge auth-public">Public</span></td><td>카테고리 목록</td></tr>
+    <tr><td><span class="method-get">GET</span></td><td><span class="path">/categories/{categoryId}</span></td><td><span class="badge auth-public">Public</span></td><td>카테고리 상세</td></tr>
+    <tr><td><span class="method-get">GET</span></td><td><span class="path">/questions</span></td><td><span class="badge auth-public">Public</span></td><td>문제 목록 (PUBLISHED만)</td></tr>
+    <tr><td><span class="method-get">GET</span></td><td><span class="path">/questions/{questionId}</span></td><td><span class="badge auth-public">Public</span></td><td>문제 상세</td></tr>
+    <tr><td><span class="method-post">POST</span></td><td><span class="path">/exams</span></td><td><span class="badge auth-required">필수</span></td><td>시험 생성</td></tr>
+    <tr><td><span class="method-get">GET</span></td><td><span class="path">/exams</span></td><td><span class="badge auth-required">필수</span></td><td>시험 목록</td></tr>
+    <tr><td><span class="method-get">GET</span></td><td><span class="path">/exams/{examId}</span></td><td><span class="badge auth-required">필수</span></td><td>시험 상세 (답안 포함 여부는 모드에 따라 다름)</td></tr>
+    <tr><td><span class="method-post">POST</span></td><td><span class="path">/exams/{examId}/answers</span></td><td><span class="badge auth-required">필수</span></td><td>답안 저장</td></tr>
+    <tr><td><span class="method-post">POST</span></td><td><span class="path">/exams/{examId}/submit</span></td><td><span class="badge auth-required">필수</span></td><td>시험 제출 및 채점</td></tr>
+    <tr><td><span class="method-get">GET</span></td><td><span class="path">/exams/{examId}/result</span></td><td><span class="badge auth-required">필수</span></td><td>시험 결과 조회</td></tr>
+    <tr><td><span class="method-post">POST</span></td><td><span class="path">/bookmarks</span></td><td><span class="badge auth-required">필수</span></td><td>북마크 추가</td></tr>
+    <tr><td><span class="method-get">GET</span></td><td><span class="path">/bookmarks</span></td><td><span class="badge auth-required">필수</span></td><td>북마크 목록</td></tr>
+    <tr><td><span class="method-delete">DELETE</span></td><td><span class="path">/bookmarks/{questionId}</span></td><td><span class="badge auth-required">필수</span></td><td>북마크 삭제</td></tr>
+    <tr><td><span class="method-get">GET</span></td><td><span class="path">/wrong-answers</span></td><td><span class="badge auth-required">필수</span></td><td>오답 목록</td></tr>
+    <tr><td><span class="method-patch">PATCH</span></td><td><span class="path">/wrong-answers/{wrongAnswerId}/resolve</span></td><td><span class="badge auth-required">필수</span></td><td>오답 처리 완료</td></tr>
+    <tr><td><span class="method-get">GET</span></td><td><span class="path">/study-history</span></td><td><span class="badge auth-required">필수</span></td><td>학습 이력 목록</td></tr>
+    <tr><td><span class="method-get">GET</span></td><td><span class="path">/notices</span></td><td><span class="badge auth-public">Public</span></td><td>공지사항 목록</td></tr>
+    <tr><td><span class="method-get">GET</span></td><td><span class="path">/health/live</span></td><td><span class="badge auth-public">Public</span></td><td>서버 생존 확인</td></tr>
+    <tr><td><span class="method-get">GET</span></td><td><span class="path">/health/ready</span></td><td><span class="badge auth-public">Public</span></td><td>서버 준비 상태 (DB 포함)</td></tr>
+  </tbody>
+</table>
+
+<h2><a id="reference"><span class="anchor-link">#</span></a>7. 참고 자료</h2>
+<ul>
+  <li>대화형 테스트가 필요하면 <code>swagger.html</code>에서 Swagger UI를 열어 엔드포인트를 직접 호출해볼 수 있습니다.</li>
+  <li><b>OpenAPI 스펙:</b> <code>openapi.json</code> — 기계 판독용 전체 스펙.</li>
+</ul>
+
+<div class="footer">
+  LinuxMaster 문제은행 백엔드 API 연동 문서 · 프론트엔드(CSR)용 정적 문서<br>
+  Base URL: <code>https://linuxmaster.run.place/api/v1</code> · 문서 버전: 0.1.0
+</div>
+
+</div>
+</body>
+</html>

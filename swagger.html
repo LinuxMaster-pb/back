@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LinuxMaster 문제은행 API — Swagger UI</title>
+<link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5.9.0/swagger-ui.css" />
+<style>
+  body { margin: 0; padding: 0; background: #f8fafc; }
+  #swagger-ui { box-sizing: border-box; }
+  .topbar {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #fff;
+    padding: 0 24px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  }
+  .topbar .title {
+    font-weight: 700;
+    font-size: 1.25rem;
+    letter-spacing: -0.5px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .topbar .dot { width: 8px; height: 8px; background: #22c55e; border-radius: 50%; box-shadow: 0 0 0 4px rgba(34,197,94,0.2); }
+  .topbar .version { font-size: 0.85rem; opacity: 0.9; margin-left: 10px; }
+  .topbar .base-url {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.8rem;
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.3);
+    padding: 4px 10px;
+    border-radius: 6px;
+    color: #dbeafe;
+  }
+  .swagger-ui .info { margin: 24px; }
+  .swagger-ui .info .title { font-size: 1.75rem; color: #0f172a; margin-bottom: 8px; }
+  .swagger-ui .info p { color: #475569; line-height: 1.6; }
+  .swagger-ui .opblock-tag-section { margin: 0 24px 24px; }
+  .swagger-ui .tab { border-bottom: none !important; }
+  .swagger-ui .btn.execute, .swagger-ui .btn.auth.authorize, .swagger-ui .btn.dismiss {
+    background: #2563eb !important;
+    border-color: #2563eb !important;
+  }
+  .swagger-ui .btn.execute:hover, .swagger-ui .btn.auth.authorize:hover {
+    background: #1d4ed8 !important;
+    border-color: #1d4ed8 !important;
+  }
+  .swagger-ui .opblock-post { border-color: #2563eb !important; }
+  .swagger-ui .opblock-post .opblock-summary-method { background: #2563eb !important; }
+  .swagger-ui .opblock-get { border-color: #16a34a !important; }
+  .swagger-ui .opblock-get .opblock-summary-method { background: #16a34a !important; }
+  .swagger-ui .opblock-put, .swagger-ui .opblock-patch { border-color: #d97706 !important; }
+  .swagger-ui .opblock-put .opblock-summary-method, .swagger-ui .opblock-patch .opblock-summary-method { background: #d97706 !important; }
+  .swagger-ui .opblock-delete { border-color: #dc2626 !important; }
+  .swagger-ui .opblock-delete .opblock-summary-method { background: #dc2626 !important; }
+  .swagger-ui .scheme-container { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px 24px; margin: 0 24px 24px; }
+  .swagger-ui .select-label { color: #64748b; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; display: block; }
+  .swagger-ui select.select-input { padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; font-size: 0.85rem; min-width: 200px; }
+  .note {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    padding: 12px 16px;
+    margin: 0 24px 24px;
+    border-radius: 0 8px 8px 0;
+    font-size: 0.9rem;
+    color: #78350f;
+  }
+  .note b { color: #92400e; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="title">
+    <div class="dot"></div>
+    <div>LinuxMaster 문제은행 API</div>
+    <span class="version">v0.1.0</span>
+  </div>
+  <div class="base-url">https://linuxmaster.run.place/api/v1</div>
+</div>
+
+<div class="note info"><b>참고:</b> 이 페이지는 대화형 API 테스트용 Swagger UI입니다. 실제 프론트엔드 연동 시에는 정적 연동 문서인 <b>API_DOCS.html</b>을 기준으로 구현하세요.</div>
+<div id="swagger-ui"></div>
+
+<script src="https://unpkg.com/swagger-ui-dist@5.9.0/swagger-ui-bundle.js" crossorigin></script>
+<script src="https://unpkg.com/swagger-ui-dist@5.9.0/swagger-ui-standalone-preset.js" crossorigin></script>
+<script>
+window.onload = function() {
+  const ui = SwaggerUIBundle({
+    dom_id: '#swagger-ui',
+    url: './openapi.json',
+    presets: [
+      SwaggerUIBundle.presets.apis,
+      SwaggerUIStandalonePreset
+    ],
+    layout: 'StandaloneLayout',
+    deepLinking: true,
+    showExtensions: true,
+    showCommonExtensions: true,
+    tryItOutEnabled: true,
+    requestInterceptor: (req) => {
+      // Try it out 시 베이스 URL 보정
+      return req;
+    },
+    responseInterceptor: (res) => {
+      return res;
+    },
+    validatorUrl: null,
+    docExpansion: 'list',
+    filter: true,
+    tagsSorter: 'alpha',
+    operationsSorter: 'alpha',
+    displayRequestDuration: true,
+    defaultModelExpandDepth: 2,
+    defaultModelsExpandDepth: 1
+  });
+  window.ui = ui;
+};
+</script>
+
+<div class="note">
+  <b>프론트엔드 개발자 가이드</b>
+  <ul style="margin: 6px 0 0; padding-left: 20px;">
+    <li>모든 응답은 표준 봉투 형식: <code>{ success, data }</code> / <code>{ success, error{ code, message, details } }</code></li>
+    <li>인증이 필요한 엔드포인트는 우측 상단 <b>Authorize</b> 버튼으로 <code>Bearer &lt;access_token&gt;</code>를 등록하세요.</li>
+    <li><b>Try it out</b> 버튼으로 파라미터를 입력하고 직접 호출해볼 수 있습니다.</li>
+    <li>날짜·시간은 ISO-8601 UTC 형식 (<code>2026-12-02T14:30:00Z</code>)입니다.</li>
+    <li>JSON 키는 camelCase입니다 (예: <code>accessToken</code>, <code>categoryId</code>, <code>pageSize</code>).</li>
+  </ul>
+</div>
+
+</body>
+</html>
