@@ -4,14 +4,12 @@
 
 ## 기본 정보
 
-| 항목 | 값 |
-|------|-----|
-| Base URL | `https://linuxmaster.run.place/api/v1` |
-| 프로토콜 | HTTPS only |
-| 인증 | `Authorization: Bearer <access_token>` |
-| 응답 형식 | `{ success: true, data }` / `{ success: false, error: { code, message, details } }` |
-| JSON 키 | camelCase |
-| 날짜 | ISO-8601 UTC (`2026-12-02T14:30:00Z`) |
+* **Base URL**: `https://linuxmaster.run.place/api/v1`
+* **프로토콜**: HTTPS only
+* **인증**: `Authorization: Bearer <access_token>`
+* **응답 형식**: `{ success: true, data }` / `{ success: false, error: { code, message, details } }`
+* **JSON 키**: camelCase
+* **날짜**: ISO-8601 UTC (`2026-12-02T14:30:00Z`)
 
 ---
 
@@ -44,8 +42,8 @@ curl -X POST https://linuxmaster.run.place/api/v1/auth/login \
 
 ### 1-2. 토큰 저장
 
-- **권장:** httpOnly 쿠키 또는 메모리 상태
-- **비권장:** localStorage (XSS 위험)
+* **권장**: httpOnly 쿠키 또는 메모리 상태
+* **비권장**: localStorage (XSS 위험)
 
 ### 1-3. 인증 필요 요청
 
@@ -173,18 +171,18 @@ curl https://linuxmaster.run.place/health/ready
 
 ## 4. 연동 체크리스트
 
-- [ ] Base URL이 `https://linuxmaster.run.place/api/v1`인가?
-- [ ] 모든 API 호출이 HTTPS인가? (HTTP는 301 리다이렉트)
-- [ ] 로그인 후 `accessToken`과 `refreshToken`을 저장하는가?
-- [ ] 인증 필요 엔드포인트에 `Authorization: Bearer <token>` 헤더를 붙이는가?
-- [ ] 401 응답 시 `/auth/refresh`로 토큰 재발급 후 재시도하는가?
-- [ ] 응답을 봉투 형식(`{ success, data }` / `{ success, error }`)으로 파싱하는가?
-- [ ] JSON 키를 camelCase로 다루는가? (스네이크_case가 아님)
-- [ ] 날짜 문자열을 ISO-8601 UTC로 파싱하는가?
+* Base URL이 `https://linuxmaster.run.place/api/v1`인가?
+* 모든 API 호출이 HTTPS인가? (HTTP는 301 리다이렉트)
+* 로그인 후 `accessToken`과 `refreshToken`을 저장하는가?
+* 인증 필요 엔드포인트에 `Authorization: Bearer <token>` 헤더를 붙이는가?
+* 401 응답 시 `/auth/refresh`로 토큰 재발급 후 재시도하는가?
+* 응답을 봉투 형식(`{ success, data }` / `{ success, error }`)으로 파싱하는가?
+* JSON 키를 camelCase로 다루는가? (스네이크_case가 아님)
+* 날짜 문자열을 ISO-8601 UTC로 파싱하는가?
 
 ---
 
 ## 5. 참고 자료
 
-- **Swagger UI (대화형 테스트):** `https://linuxmaster.run.place/swagger/swagger.html`
-- **OpenAPI 스펙 (기계 판독):** `https://linuxmaster.run.place/swagger/openapi.json`
+* **Swagger UI (대화형 테스트)**: `https://linuxmaster.run.place/swagger/swagger.html`
+* **OpenAPI 스펙 (기계 판독)**: `https://linuxmaster.run.place/swagger/openapi.json`
