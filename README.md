@@ -32,7 +32,9 @@ uvicorn app.main:app --reload
 API base URL: `https://linuxmaster.run.place/api/v1`
 Health: `GET /health/live`, `GET /health/ready`
 
-프론트엔드 연동 문서: `API_DOCS.html` (정적 연동 가이드, 예시 코드, 인증 흐름, 에러 처리)
+프론트엔드 연동 클라이언트 코드: `API_CLIENT.md` (복사해서 바로 쓰는 TypeScript axios 클라이언트, 토큰 재발급, 에러 처리 포함)
+프론트엔드 연동 가이드 (curl 예시): `API_INTEGRATION.md` (인증 흐름, 에러 코드, 연동 체크리스트)
+Postman 컬렉션: `LinuxMaster.postman_collection.json` (바로 import해서 테스트)
 대화형 테스트: `swagger.html` (Swagger UI, 참고용)
 OpenAPI 스펙: `openapi.json`
 
