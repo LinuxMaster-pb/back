@@ -42,7 +42,7 @@ class Settings(BaseSettings):
 
     # CORS
     cors_origins: str = Field(
-        "http://localhost:3000,http://127.0.0.1:3000", alias="CORS_ORIGINS"
+        "http://localhost:3000,http://127.0.0.1:3000,https://linuxcore.kro.kr", alias="CORS_ORIGINS"
     )
 
     class Config:
