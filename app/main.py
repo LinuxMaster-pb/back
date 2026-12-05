@@ -29,6 +29,7 @@ from app.routers import exams as exams_router  # noqa: E402
 from app.routers import notices as notices_router  # noqa: E402
 from app.routers import questions as questions_router  # noqa: E402
 from app.routers import reports as reports_router  # noqa: E402
+from app.routers import statistics as statistics_router  # noqa: E402
 from app.routers import study_history as study_history_router  # noqa: E402
 from app.routers import users as users_router  # noqa: E402
 from app.routers import wrong_answers as wrong_answers_router  # noqa: E402
@@ -48,6 +49,7 @@ _KOREAN_TAGS = [
     {"name": "study-history", "description": "학습 이력 — 시험 응시 이력 조회"},
     {"name": "notices", "description": "공지사항 — 공지 목록, 상세, 생성, 수정, 삭제 (관리자 전용)"},
     {"name": "reports", "description": "신고 — 문제 신고, 신고 목록, 처리 상태 변경 (관리자 전용)"},
+    {"name": "statistics", "description": "통계 — 대시보드 요약, 카테고리별 문제 분포, 사용자 학습 통계"},
     {"name": "admin", "description": "관리 — 사용자 목록, 대시보드, 감사 로그, 시스템 설정"},
 ]
 
@@ -207,6 +209,7 @@ def create_app() -> FastAPI:
     app.include_router(study_history_router.router, prefix="/api/v1")
     app.include_router(notices_router.router, prefix="/api/v1")
     app.include_router(reports_router.router, prefix="/api/v1")
+    app.include_router(statistics_router.router, prefix="/api/v1")
     app.include_router(admin_router.router, prefix="/api/v1")
 
     # ------------------------------------------------------------------

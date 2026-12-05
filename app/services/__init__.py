@@ -39,6 +39,7 @@ from app.services.system_setting_service import (
     list_system_settings,
     update_system_setting,
 )
+from app.services.statistics_service import StatisticsService
 from app.services.wrong_answer_service import (
     list_wrong_answers,
     resolve_wrong_answer,

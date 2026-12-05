@@ -9,6 +9,7 @@ from app.routers import exams as exams_router
 from app.routers import notices as notices_router
 from app.routers import questions as questions_router
 from app.routers import reports as reports_router
+from app.routers import statistics as statistics_router
 from app.routers import study_history as study_history_router
 from app.routers import users as users_router
 from app.routers import wrong_answers as wrong_answers_router
@@ -23,6 +24,7 @@ __all__ = [
     "notices_router",
     "questions_router",
     "reports_router",
+    "statistics_router",
     "study_history_router",
     "users_router",
     "wrong_answers_router",

@@ -30,6 +30,7 @@ from app.repositories.study_history_repository import StudyHistoryRepository
 from app.repositories.system_setting_repository import SystemSettingRepository
 from app.repositories.user_repository import UserRepository
 from app.repositories.user_session_repository import UserSessionRepository
+from app.repositories.statistics_repository import StatisticsRepository
 from app.repositories.wrong_answer_repository import WrongAnswerRepository
 
 __all__ = [
@@ -53,6 +54,7 @@ __all__ = [
     "QuestionRepository",
     "Report",
     "ReportRepository",
+    "StatisticsRepository",
     "StudyHistory",
     "StudyHistoryRepository",
     "SystemSetting",

@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LinuxMaster 문제은행 — 프론트엔드</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background: #f8fafc; color: #0f172a; line-height: 1.5; }
+  .navbar { background: #0f172a; color: #fff; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
+  .navbar .brand { font-size: 1.5rem; font-weight: 700; color: #38bdf8; text-decoration: none; }
+  .navbar .nav-links { display: flex; gap: 1rem; align-items: center; }
+  .navbar a { color: #cbd5e1; text-decoration: none; padding: 0.5rem 1rem; border-radius: 0.375rem; transition: background 0.2s; }
+  .navbar a:hover { background: #334155; color: #fff; }
+  .navbar .btn-primary { background: #38bdf8; color: #0f172a; font-weight: 600; }
+  .navbar .btn-primary:hover { background: #7dd3fc; }
+  .navbar .btn-danger { background: #ef4444; color: #fff; }
+  .navbar .btn-danger:hover { background: #dc2626; }
+
+  .container { max-width: 1000px; margin: 0 auto; padding: 2rem 1rem; }
+  .page { display: none; }
+  .page.active { display: block; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  h1 { font-size: 1.875rem; font-weight: 700; margin-bottom: 1.5rem; color: #0f172a; }
+  h2 { font-size: 1.25rem; font-weight: 600; margin-bottom: 1rem; color: #1e293b; }
+
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 0.75rem; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1); }
+  .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+  .badge { display: inline-block; padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.875rem; font-weight: 600; }
+  .badge-published { background: #dcfce7; color: #166534; }
+  .badge-draft { background: #fef3c7; color: #92400e; }
+  .badge-archived { background: #e2e8f0; color: #475569; }
+
+  .form-group { margin-bottom: 1rem; }
+  .form-group label { display: block; margin-bottom: 0.375rem; font-weight: 500; color: #334155; font-size: 0.875rem; }
+  .form-group input { width: 100%; padding: 0.625rem 0.875rem; border: 1px solid #cbd5e1; border-radius: 0.5rem; font-size: 1rem; }
+  .form-group input:focus { outline: none; border-color: #38bdf8; ring: 2px; }
+  .btn { padding: 0.625rem 1.25rem; border: none; border-radius: 0.5rem; font-size: 1rem; font-weight: 500; cursor: pointer; transition: background 0.2s; text-decoration: none; display: inline-block; }
+  .btn-primary { background: #38bdf8; color: #0f172a; }
+  .btn-primary:hover { background: #7dd3fc; }
+  .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+  .btn-outline { background: transparent; border: 1px solid #cbd5e1; color: #334155; }
+  .btn-outline:hover { background: #f1f5f9; }
+  .btn-danger { background: #ef4444; color: #fff; }
+  .btn-danger:hover { background: #dc2626; }
+  .btn-sm { padding: 0.375rem 0.75rem; font-size: 0.875rem; }
+
+  .alert { padding: 0.75rem 1rem; border-radius: 0.5rem; margin-bottom: 1rem; font-size: 0.875rem; }
+  .alert-error { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+  .alert-success { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
+
+  .table { width: 100%; border-collapse: collapse; }
+  .table th, .table td { padding: 0.75rem; text-align: left; border-bottom: 1px solid #e2e8f0; }
+  .table th { font-weight: 600; color: #475569; background: #f8fafc; }
+  .table tr:hover { background: #f8fafc; }
+
+  .choice { display: block; padding: 0.625rem 1rem; border: 2px solid #e2e8f0; border-radius: 0.5rem; margin-bottom: 0.5rem; cursor: pointer; transition: all 0.2s; background: #fff; }
+  .choice:hover { border-color: #38bdf8; background: #f0f9ff; }
+  .choice.selected { border-color: #38bdf8; background: #dbeafe; color: #1e40af; font-weight: 600; }
+  .choice input { margin-right: 0.625rem; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem; }
+  .stat-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 0.75rem; padding: 1.5rem; text-align: center; }
+  .stat-value { font-size: 2rem; font-weight: 700; color: #0f172a; display: block; }
+  .stat-label { font-size: 0.875rem; color: #64748b; margin-top: 0.25rem; }
+
+  .loading { text-align: center; padding: 3rem; color: #64748b; font-size: 1.125rem; }
+  .hidden { display: none !important; }
+  .text-danger { color: #dc2626; font-size: 0.875rem; margin-top: 0.25rem; }
+  .text-muted { color: #64748b; font-size: 0.875rem; }
+
+  .question-content { font-size: 1.125rem; margin-bottom: 1rem; line-height: 1.6; }
+  .explanation { background: #eff6ff; border-left: 4px solid #3b82f6; padding: 1rem; border-radius: 0 0.5rem 0.5rem 0; margin-top: 1rem; font-size: 0.9375rem; }
+  .explanation strong { color: #1d4ed8; }
+</style>
+</head>
+<body>
+  <nav class="navbar">
+    <a href="#" class="brand" onclick="app.navigate('#/'); return false;">LinuxMaster</a>
+    <div class="nav-links" id="navLinks">
+      <a href="#" onclick="app.navigate('#/login'); return false;">로그인</a>
+      <a href="#" onclick="app.navigate('#/register'); return false;">회원가입</a>
+      <a href="#" onclick="app.navigate('#/categories'); return false;">카테고리</a>
+      <a href="#" onclick="app.navigate('#/questions'); return false;">문제</a>
+      <a href="#" id="navMe" class="hidden" onclick="app.navigate('#/me'); return false;">마이페이지</a>
+      <a href="#" id="navExams" class="hidden" onclick="app.navigate('#/exams'); return false;">시험</a>
+      <a href="#" id="navBookmarks" class="hidden" onclick="app.navigate('#/bookmarks'); return false;">북마크</a>
+      <a href="#" id="navLogout" class="btn btn-danger btn-sm hidden" onclick="app.logout(); return false;">로그아웃</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div id="alertContainer"></div>
+
+    <!-- 로그인 -->
+    <section id="page-login" class="page">
+      <h1>로그인</h1>
+      <div class="card" style="max-width: 400px;">
+        <form id="formLogin">
+          <div class="form-group">
+            <label>사용자명 또는 이메일</label>
+            <input type="text" id="loginIdentifier" required placeholder="사용자명 또는 이메일">
+          </div>
+          <div class="form-group">
+            <label>비밀번호</label>
+            <input type="password" id="loginPassword" required placeholder="비밀번호">
+          </div>
+          <button type="submit" class="btn btn-primary" style="width: 100%;">로그인</button>
+        </form>
+        <p class="text-muted" style="text-align: center; margin-top: 1rem;">계정이 없으신가요? <a href="#" onclick="app.navigate('#/register'); return false;" style="color: #38bdf8; text-decoration: underline;">회원가입</a></p>
+      </div>
+    </section>
+
+    <!-- 회원가입 -->
+    <section id="page-register" class="page">
+      <h1>회원가입</h1>
+      <div class="card" style="max-width: 400px;">
+        <form id="formRegister">
+          <div class="form-group">
+            <label>사용자명</label>
+            <input type="text" id="regUsername" required>
+          </div>
+          <div class="form-group">
+            <label>이메일</label>
+            <input type="email" id="regEmail" required>
+          </div>
+          <div class="form-group">
+            <label>비밀번호</label>
+            <input type="password" id="regPassword" required>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width: 100%;">회원가입</button>
+        </form>
+        <p class="text-muted" style="text-align: center; margin-top: 1rem;">이미 계정이 있으신가요? <a href="#" onclick="app.navigate('#/login'); return false;" style="color: #38bdf8; text-decoration: underline;">로그인</a></p>
+      </div>
+    </section>
+
+    <!-- 카테고리 목록 -->
+    <section id="page-categories" class="page">
+      <h1>카테고리</h1>
+      <div id="categoriesContent" class="loading">카테고리 로드 중...</div>
+    </section>
+
+    <!-- 문제 목록 -->
+    <section id="page-questions" class="page">
+      <h1>문제 목록</h1>
+      <div id="questionsContent" class="loading">문제 로드 중...</div>
+    </section>
+
+    <!-- 문제 상세 -->
+    <section id="page-question-detail" class="page">
+      <h1 id="detailTitle">문제</h1>
+      <div id="questionDetailContent"></div>
+      <div style="margin-top: 1rem;">
+        <a href="#" onclick="app.navigate('#/questions'); return false;" class="btn btn-outline">← 목록으로</a>
+      </div>
+    </section>
+
+    <!-- 마이페이지 -->
+    <section id="page-me" class="page">
+      <h1>마이페이지</h1>
+      <div id="meContent" class="loading">사용자 정보 로드 중...</div>
+    </section>
+
+    <!-- 시험 목록 -->
+    <section id="page-exams" class="page">
+      <h1>시험</h1>
+      <div class="card-header">
+        <h2>시험 목록</h2>
+        <button class="btn btn-primary" onclick="app.createExam();">새 시험 생성</button>
+      </div>
+      <div id="examsContent" class="loading">시험 로드 중...</div>
+    </section>
+
+    <!-- 시험 생성 -->
+    <section id="page-create-exam" class="page">
+      <h1>시험 생성</h1>
+      <div class="card" style="max-width: 500px;">
+        <form id="formCreateExam">
+          <div class="form-group">
+            <label>모드</label>
+            <select id="examMode">
+              <option value="PRACTICE">연습 (PRACTICE)</option>
+              <option value="MOCK">모의고사 (MOCK)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>문제 수 (1~100)</label>
+            <input type="number" id="examCount" value="10" min="1" max="100">
+          </div>
+          <div class="form-group">
+            <label>카테고리 ID (선택)</label>
+            <input type="number" id="examCategoryId" placeholder="예: 1">
+          </div>
+          <div class="form-group">
+            <label>난이도 (선택)</label>
+            <input type="text" id="examDifficulty" placeholder="예: EASY, NORMAL, HARD">
+          </div>
+          <button type="submit" class="btn btn-primary" style="width: 100%;">시험 생성</button>
+        </form>
+      </div>
+      <div style="margin-top: 1rem;">
+        <a href="#" onclick="app.navigate('#/exams'); return false;" class="btn btn-outline">← 목록으로</a>
+      </div>
+    </section>
+
+    <!-- 시험 응시 -->
+    <section id="page-exam-detail" class="page">
+      <h1 id="examDetailTitle">시험</h1>
+      <div id="examStats"></div>
+      <form id="formExam" style="margin-top: 1rem;"></form>
+      <div style="margin-top: 1.5rem; text-align: right;">
+        <button type="button" class="btn btn-danger" onclick="app.submitExam();">시험 제출 및 채점</button>
+      </div>
+    </section>
+
+    <!-- 시험 결과 -->
+    <section id="page-exam-result" class="page">
+      <h1>시험 결과</h1>
+      <div id="examResultContent"></div>
+      <div style="margin-top: 1.5rem;">
+        <a href="#" onclick="app.navigate('#/exams'); return false;" class="btn btn-primary">시험 목록으로</a>
+      </div>
+    </section>
+
+    <!-- 북마크 -->
+    <section id="page-bookmarks" class="page">
+      <h1>북마크</h1>
+      <div id="bookmarksContent" class="loading">북마크 로드 중...</div>
+    </section>
+  </div>
+
+  <script>
+    const BASE_URL = 'https://linuxmaster.run.place/api/v1';
+
+    let accessToken = null;
+    let refreshToken = null;
+    let isRefreshing = false;
+    let refreshPromise = null;
+
+    const app = {
+      init() {
+        this.bindHashChange();
+        this.bindForms();
+        this.updateNav();
+        this.route();
+      },
+
+      bindHashChange() {
+        window.addEventListener('hashchange', () => this.route());
+      },
+
+      bindForms() {
+        // 로그인
+        const formLogin = document.getElementById('formLogin');
+        if (formLogin) {
+          formLogin.onsubmit = async (e) => {
+            e.preventDefault();
+            const identifier = document.getElementById('loginIdentifier').value;
+            const password = document.getElementById('loginPassword').value;
+            try {
+              const data = await this.api('/auth/login', 'POST', { identifier, password });
+              accessToken = data.accessToken;
+              refreshToken = data.refreshToken;
+              this.showAlert('로그인 성공', 'success');
+              this.updateNav();
+              this.navigate('#/categories');
+            } catch (err) {
+              this.showAlert(err.message || '로그인 실패', 'error');
+            }
+          };
+        }
+
+        // 회원가입
+        const formRegister = document.getElementById('formRegister');
+        if (formRegister) {
+          formRegister.onsubmit = async (e) => {
+            e.preventDefault();
+            try {
+              await this.api('/auth/register', 'POST', {
+                username: document.getElementById('regUsername').value,
+                email: document.getElementById('regEmail').value,
+                password: document.getElementById('regPassword').value,
+              });
+              this.showAlert('회원가입 완료. 로그인해주세요.', 'success');
+              this.navigate('#/login');
+            } catch (err) {
+              this.showAlert(err.message || '회원가입 실패', 'error');
+            }
+          };
+        }
+
+        // 시험 생성
+        const formCreateExam = document.getElementById('formCreateExam');
+        if (formCreateExam) {
+          formCreateExam.onsubmit = async (e) => {
+            e.preventDefault();
+            const payload = {
+              mode: document.getElementById('examMode').value,
+              questionCount: parseInt(document.getElementById('examCount').value, 10),
+            };
+            const catId = document.getElementById('examCategoryId').value;
+            if (catId) payload.categoryId = parseInt(catId, 10);
+            const diff = document.getElementById('examDifficulty').value;
+            if (diff) payload.difficulty = diff;
+            try {
+              const exam = await this.api('/exams', 'POST', payload, true);
+              this.navigate(`#/exams/${exam.id}`);
+            } catch (err) {
+              this.showAlert(err.message || '시험 생성 실패', 'error');
+            }
+          };
+        }
+      },
+
+      updateNav() {
+        const authed = !!accessToken;
+        document.getElementById('navMe').classList.toggle('hidden', !authed);
+        document.getElementById('navExams').classList.toggle('hidden', !authed);
+        document.getElementById('navBookmarks').classList.toggle('hidden', !authed);
+        document.getElementById('navLogout').classList.toggle('hidden', !authed);
+        document.querySelectorAll('#navLinks a:not(#navLogout), #navLinks .btn-primary').forEach(el => {
+          el.classList.toggle('hidden', authed && el.id !== 'navLogout');
+        });
+        document.getElementById('navLogin').classList.toggle('hidden', authed);
+        document.getElementById('navRegister').classList.toggle('hidden', authed);
+      },
+
+      route() {
+        const hash = location.hash || '#/';
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        const page = document.getElementById('page-' + hash.slice(2).replace(/\//g, '-').replace(/:/g, '-'));
+        if (page) page.classList.add('active');
+
+        // 라우트별 렌더링
+        if (hash === '#/login' || hash === '#/register') return;
+        if (hash === '#/categories') { this.loadCategories(); return; }
+        if (hash === '#/questions') { this.loadQuestions(); return; }
+        if (hash.startsOf !== undefined && hash.startsWith('#/questions/')) { const id = hash.split('/')[2]; this.loadQuestionDetail(id); return; }
+        if (hash === '#/me') { if (!this.requireAuth()) return; this.loadMe(); return; }
+        if (hash === '#/exams') { if (!this.requireAuth()) return; this.loadExams(); return; }
+        if (hash.startsWith('#/exams/') && !hash.includes('/result')) { if (!this.requireAuth()) return; const id = hash.split('/')[2]; this.loadExamDetail(id); return; }
+        if (hash.startsWith('#/exams/') && hash.includes('/result')) { if (!this.requireAuth()) return; const id = hash.split('/')[2]; this.loadExamResult(id); return; }
+        if (hash === '#/bookmarks') { if (!this.requireAuth()) return; this.loadBookmarks(); return; }
+        if (hash === '#/') { this.navigate('#/categories'); return; }
+      },
+
+      requireAuth() {
+        if (!accessToken) {
+          this.navigate('#/login');
+          return false;
+        }
+        return true;
+      },
+
+      navigate(hash) {
+        location.hash = hash;
+      },
+
+      showAlert(msg, type) {
+        const container = document.getElementById('alertContainer');
+        container.innerHTML = `<div class="alert alert-${type}">${this.escapeHtml(msg)}</div>`;
+        setTimeout(() => container.innerHTML = '', 4000);
+      },
+
+      escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+      },
+
+      // API 호출 (토큰 재발급 포함)
+      async api(path, method = 'GET', body = null, authRequired = false) {
+        const headers = { 'Content-Type': 'application/json' };
+        if (authRequired && accessToken) headers.Authorization = `Bearer ${accessToken}`;
+
+        let res;
+        try {
+          res = await fetch(`${BASE_URL}${path}`, {
+            method,
+            headers,
+            body: body ? JSON.stringify(body) : undefined,
+          });
+        } catch (err) {
+          throw new Error('네트워크 오류: 서버에 연결할 수 없습니다.');
+        }
+
+        if (res.status === 401 && authRequired && !path.includes('/auth/refresh')) {
+          const newToken = await this.refreshTokenFlow();
+          if (!newToken) {
+            accessToken = null;
+            refreshToken = null;
+            this.updateNav();
+            this.navigate('#/login');
+            throw new Error('세션이 만료되었습니다. 다시 로그인해주세요.');
+          }
+          headers.Authorization = `Bearer ${newToken}`;
+          res = await fetch(`${BASE_URL}${path}`, {
+            method,
+            headers,
+            body: body ? JSON.stringify(body) : undefined,
+          });
+        }
+
+        const contentType = res.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) {
+          if (res.ok) return null;
+          throw new Error(`서버 오류 (${res.status})`);
+        }
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          const code = data.error ? data.error.code : 'ERROR';
+          const msg = data.error ? data.error.message : '요청 실패';
+          throw new Error(`${code}: ${msg}`);
+        }
+
+        return data.data || null;
+      },
+
+      async refreshTokenFlow() {
+        if (isRefreshing) return refreshPromise;
+        if (!refreshToken) return null;
+
+        isRefreshing = true;
+        refreshPromise = (async () => {
+          try {
+            const data = await this.api('/auth/refresh', 'POST', { refreshToken }, false);
+            accessToken = data.accessToken;
+            refreshToken = data.refreshToken;
+            return accessToken;
+          } catch {
+            return null;
+          } finally {
+            isRefreshing = false;
+            refreshPromise = null;
+          }
+        })();
+        return refreshPromise;
+      },
+
+      async logout() {
+        try { await this.api('/auth/logout', 'POST', null, true); } catch {}
+        accessToken = null;
+        refreshToken = null;
+        this.updateNav();
+        this.navigate('#/login');
+      },
+
+      // ---------- 페이지 로드 ----------
+
+      async loadCategories() {
+        const el = document.getElementById('categoriesContent');
+        try {
+          const cats = await this.api('/categories', 'GET', null, false);
+          el.innerHTML = '<div class="grid">' +
+            cats.map(c => `
+              <div class="card">
+                <div class="card-header">
+                  <h2 style="margin:0; font-size: 1.125rem;">${this.escapeHtml(c.name)}</h2>
+                  <a href="#" onclick="app.loadCategoryDetail(${c.id}); return false;" class="btn btn-sm btn-outline">상세</a>
+                </div>
+                ${c.description ? `<p class="text-muted">${this.escapeHtml(c.description)}</p>` : ''}
+              </div>
+            `).join('') + '</div>';
+        } catch (err) {
+          el.innerHTML = `<div class="alert alert-error">${this.escapeHtml(err.message)}</div>`;
+        }
+      },
+
+      async loadCategoryDetail(categoryId) {
+        try {
+          const cat = await this.api(`/categories/${categoryId}`, 'GET', null, false);
+          const qs = await this.api('/questions', 'GET', null, false);
+          const filtered = qs.filter(q => q.categoryId === categoryId);
+          const content = document.getElementById('categoriesContent');
+          content.innerHTML = `
+            <div class="card">
+              <h2>${this.escapeHtml(cat.name)}</h2>
+              ${cat.description ? `<p>${this.escapeHtml(cat.description)}</p>` : ''}
+              <h3 style="margin-top: 1rem;">문제 (${filtered.length}개)</h3>
+              <div class="grid" style="margin-top: 1rem;">
+                ${filtered.map(q => `
+                  <div class="card">
+                    <div class="question-content">${this.escapeHtml(q.content)}</div>
+                    <span class="badge badge-${q.status.toLowerCase()}">${q.status}</span>
+                    <span class="badge" style="background:#e0e7ff;color:#3730a3;">${q.difficulty}</span>
+                  </div>
+                `).join('') || '<p>문제가 없습니다.</p>'}
+              </div>
+            </div>
+            <div style="margin-top: 1rem;"><a href="#" onclick="app.navigate('#/categories'); return false;" class="btn btn-outline">← 카테고리 목록</a></div>
+          `;
+        } catch (err) {
+          document.getElementById('categoriesContent').innerHTML = `<div class="alert alert-error">${this.escapeHtml(err.message)}</div>`;
+        }
+      },
+
+      async loadQuestions() {
+        const el = document.getElementById('questionsContent');
+        try {
+          const qs = await this.api('/questions', 'GET', null, false);
+          el.innerHTML = '<div class="grid">' +
+            qs.map(q => `
+              <div class="card">
+                <div class="question-content">${this.escapeHtml(q.content)}</div>
+                <div style="display:flex; gap:0.5rem; margin-top: 0.5rem; font-size: 0.875rem;">
+                  <span class="badge badge-${q.status.toLowerCase()}">${q.status}</span>
+                  <span class="badge" style="background:#e0e7ff;color:#3730a3;">${q.difficulty}</span>
+                  <span class="badge" style="background:#f1f5f9;color:#475569;">카테고리 ${q.categoryId}</span>
+                </div>
+                <div style="margin-top: 0.75rem;">
+                  <a href="#" onclick="app.loadQuestionDetail(${q.id}); return false;" class="btn btn-sm btn-primary">상세 보기</a>
+                </div>
+              </div>
+            `).join('') + '</div>';
+        } catch (err) {
+          el.innerHTML = `<div class="alert alert-error">${this.escapeHtml(err.message)}</div>`;
+        }
+      },
+
+      async loadQuestionDetail(id) {
+        const el = document.getElementById('questionDetailContent');
+        el.innerHTML = '<div class="loading">문제 로드 중...</div>';
+        this.navigate(`#/questions/${id}`);
+        try {
+          const q = await this.api(`/questions/${id}`, 'GET', null, false);
+          el.innerHTML = `
+            <div class="card">
+              <div class="question-content">${this.escapeHtml(q.content)}</div>
+              <div style="margin-top: 1rem; font-size: 0.875rem; color: #64748b;">
+                난이도: ${q.difficulty} &nbsp;|&nbsp; 상태: ${q.status} &nbsp;|&nbsp; 카테고리 ID: ${q.categoryId}
+              </div>
+              <div style="margin-top: 1rem;">
+                ${q.choices.map(c => `
+                  <label class="choice">
+                    <input type="radio" name="choice-${q.id}" value="${c.key}" disabled>
+                    <strong>${c.key}.</strong> ${this.escapeHtml(c.text)}
+                  </label>
+                `).join('')}
+              </div>
+              ${q.explanation ? `<div class="explanation"><strong>해설:</strong> ${this.escapeHtml(q.explanation)}</div>` : ''}
+            </div>
+          `;
+        } catch (err) {
+          el.innerHTML = `<div class="alert alert-error">${this.escapeHtml(err.message)}</div>`;
+        }
+      },
+
+      async loadMe() {
+        const el = document.getElementById('meContent');
+        try {
+          const user = await this.api('/auth/me', 'GET', null, true);
+          el.innerHTML = `
+            <div class="card">
+              <p><strong>사용자명:</strong> ${this.escapeHtml(user.username)}</p>
+              <p><strong>이메일:</strong> ${this.escapeHtml(user.email)}</p>
+              <p><strong>역할:</strong> <span class="badge" style="background:#dbeafe;color:#1e40af;">${user.role}</span></p>
+              <p><strong>이메일 인증:</strong> ${user.emailVerified ? '완료' : '미인증'}</p>
+              <p><strong>가입일:</strong> ${user.createdAt || '-'}</p>
+            </div>
+          `;
+        } catch (err) {
+          el.innerHTML = `<div class="alert alert-error">${this.escapeHtml(err.message)}</div>`;
+        }
+      },
+
+      async loadExams() {
+        const el = document.getElementById('examsContent');
+        try {
+          const exams = await this.api('/exams', 'GET', null, true);
+          el.innerHTML = '<table class="table"><thead><tr><th>ID</th><th>모드</th><th>상태</th><th>점수</th><th>문제 수</th><th>답변</th><th>작업</th></tr></thead><tbody>' +
+            exams.map(e => `
+              <tr>
+                <td>${e.id}</td>
+                <td>${e.mode}</td>
+                <td><span class="badge" style="background:#e0e7ff;color:#3730a3;">${e.status}</span></td>
+                <td>${e.score}</td>
+                <td>${e.totalQuestions}</td>
+                <td>${e.answeredQuestions}/${e.totalQuestions}</td>
+                <td>
+                  ${e.status !== 'SUBMITTED' ? `<a href="#" onclick="app.loadExamDetail(${e.id}); return false;" class="btn btn-sm btn-primary">응시</a>` : ''}
+                  ${e.status === 'SUBMITTED' ? `<a href="#" onclick="app.loadExamResult(${e.id}); return false;" class="btn btn-sm btn-outline">결과</a>` : ''}
+                  <button class="btn btn-sm btn-danger" onclick="app.deleteExam(${e.id}); return false;">삭제</button>
+                </td>
+              </tr>
+            `).join('') + '</tbody></table>';
+        } catch (err) {
+          el.innerHTML = `<div class="alert alert-error">${this.escapeHtml(err.message)}</div>`;
+        }
+      },
+
+      async createExam() {
+        this.navigate('#/create-exam');
+      },
+
+      async loadExamDetail(id) {
+        const title = document.getElementById('examDetailTitle');
+        const stats = document.getElementById('examStats');
+        const form = document.getElementById('formExam');
+        title.textContent = '시험 응시';
+        stats.innerHTML = '';
+        form.innerHTML = '<div class="loading">시험 로드 중...</div>';
+        this.navigate(`#/exams/${id}`);
+        try {
+          const exam = await this.api(`/exams/${id}`, 'GET', null, true);
+          title.textContent = `시험 #${exam.id}`;
+          stats.innerHTML = `
+            <div class="card" style="display:inline-block; margin-bottom: 1rem;">
+              <div>모드: <strong>${exam.mode}</strong></div>
+              <div>상태: <strong>${exam.status}</strong></div>
+              <div>문제 수: <strong>${exam.totalQuestions}</strong></div>
+              <div>답변: <strong>${exam.answeredQuestions}/${exam.totalQuestions}</strong></div>
+              ${exam.score !== undefined ? `<div>점수: <strong>${exam.score}</strong></div>` : ''}
+            </div>
+          `;
+          form.innerHTML = exam.questions.map(q => `
+            <div class="card" style="margin-bottom: 1rem;">
+              <div class="question-content"><strong>문제 ${q.position}.</strong> ${this.escapeHtml(q.content)}</div>
+              <div style="margin-top: 0.75rem;">
+                ${q.choices.map(c => `
+                  <label class="choice">
+                    <input type="radio" name="q-${q.id}" value="${c.key}" onchange="app.saveAnswer(${exam.id}, ${q.id}, '${c.key}')">
+                    <strong>${c.key}.</strong> ${this.escapeHtml(c.text)}
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+          `).join('');
+        } catch (err) {
+          form.innerHTML = `<div class="alert alert-error">${this.escapeHtml(err.message)}</div>`;
+        }
+      },
+
+      async saveAnswer(examId, questionId, choice) {
+        try {
+          await this.api(`/exams/${examId}/answers`, 'POST', { questionId, selectedChoice: choice }, true);
+        } catch (err) {
+          this.showAlert(err.message || '답안 저장 실패', 'error');
+        }
+      },
+
+      async submitExam() {
+        const hash = location.hash;
+        const id = hash.split('/')[2];
+        if (!id) return;
+        try {
+          await this.api(`/exams/${id}/submit`, 'POST', null, true);
+          this.navigate(`#/exams/${id}/result`);
+        } catch (err) {
+          this.showAlert(err.message || '시험 제출 실패', 'error');
+        }
+      },
+
+      async loadExamResult(id) {
+        const el = document.getElementById('examResultContent');
+        el.innerHTML = '<div class="loading">결과 로드 중...</div>';
+        this.navigate(`#/exams/${id}/result`);
+        try {
+          const r = await this.api(`/exams/${id}/result`, 'GET', null, true);
+          const pct = Math.round((r.correctAnswers / r.totalQuestions) * 100);
+          el.innerHTML = `
+            <div class="card" style="text-align: center;">
+              <h2>${pct}%</h2>
+              <p class="stat-label">${pct >= 60 ? '합격' : '불합격'}</p>
+              <table class="table" style="margin-top: 1rem; max-width: 400px; margin-left: auto; margin-right: auto;">
+                <tr><td>총 문제</td><td><strong>${r.totalQuestions}</strong></td></tr>
+                <tr><td>정답</td><td><strong style="color:#166534;">${r.correctAnswers}</strong></td></tr>
+                <tr><td>오답</td><td><strong style="color:#dc2626;">${r.incorrectAnswers}</strong></td></tr>
+                <tr><td>미답변</td><td><strong>${r.unansweredQuestions}</strong></td></tr>
+                <tr><td>소요 시간</td><td><strong>${Math.floor(r.timeTakenSeconds / 60)}분 ${r.timeTakenSeconds % 60}초</strong></td></tr>
+              </table>
+            </div>
+          `;
+        } catch (err) {
+          el.innerHTML = `<div class="alert alert-error">${this.escapeHtml(err.message)}</div>`;
+        }
+      },
+
+      async deleteExam(id) {
+        if (!confirm('정말 삭제하시겠습니까?')) return;
+        try {
+          await this.api(`/exams/${id}`, 'DELETE', null, true);
+          this.loadExams();
+        } catch (err) {
+          this.showAlert(err.message || '삭제 실패', 'error');
+        }
+      },
+
+      async loadBookmarks() {
+        const el = document.getElementById('bookmarksContent');
+        try {
+          const marks = await this.api('/bookmarks', 'GET', null, true);
+          el.innerHTML = marks.length ? `
+            <table class="table">
+              <thead><tr><th>문제 ID</th><th>작업</th></tr></thead>
+              <tbody>
+                ${marks.map(b => `<tr><td>#${b.questionId}</td><td><button class="btn btn-sm btn-danger" onclick="app.removeBookmark(${b.questionId}); return false;">삭제</button></td></tr>`).join('')}
+              </tbody>
+            </table>
+          ` : '<p class="text-muted">북마크한 문제가 없습니다.</p>';
+        } catch (err) {
+          el.innerHTML = `<div class="alert alert-error">${this.escapeHtml(err.message)}</div>`;
+        }
+      },
+
+      async removeBookmark(qid) {
+        try {
+          await this.api(`/bookmarks/${qid}`, 'DELETE', null, true);
+          this.loadBookmarks();
+        } catch (err) {
+          this.showAlert(err.message || '삭제 실패', 'error');
+        }
+      },
+    };
+
+    // 시작
+    app.init();
+  </script>
+</body>
+</html>
